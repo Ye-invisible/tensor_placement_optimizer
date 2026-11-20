@@ -1,0 +1,3 @@
+[submodule "third_party/xpu-simulator"]
+	path = third_party/xpu-simulator
+	url = ssh://git@gitlab.sunmmio.com:36226/ElisonZhang/xpu-simulator.git

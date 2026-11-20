@@ -1,0 +1,40 @@
+schema_version: 1
+
+tensors:
+  - id: x
+    shape: {M: 128, K: 4096}
+    dtype: bf16
+    role: input
+  - id: hidden
+    shape: {M: 128, N: 4096}
+    dtype: bf16
+  - id: output
+    shape: {M: 128, N: 4096}
+    dtype: bf16
+    role: output
+
+kernels:
+  - id: projection
+    operation: matmul
+    inputs: [x]
+    outputs: [hidden]
+    attributes:
+      base_latency_ns: 100
+      conversion_latency_ns: 20
+  - id: norm
+    operation: rms_norm
+    inputs: [hidden]
+    outputs: [output]
+    attributes:
+      base_latency_ns: 30
+      conversion_latency_ns: 20
+
+graph_inputs: [x]
+graph_outputs: [output]
+
+initial_placements:
+  x:
+    backend: analytical
+    kind: replicated
+    attributes: {memory: dram}
+
