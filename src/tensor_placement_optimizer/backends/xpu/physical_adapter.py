@@ -49,31 +49,37 @@ class XpuPhysicalCostModel:
         self, kernel, tensors, current_inventory, current_artifacts,
         selected_input_placements,
     ):
-        if any(
-            current_inventory[tensor_id] != selected_input_placements[tensor_id]
-            for tensor_id in kernel.inputs
-        ):
-            return (PhysicalKernelCostResult(
-                False,
-                diagnostics=(
-                    "current XPU physical adapter does not yet materialize "
-                    "a different persistent input placement",
-                ),
-            ),)
-        return self.evaluate_inventory(
-            kernel, tensors, current_inventory, current_artifacts
+        return self._evaluate(
+            kernel, tensors, current_inventory, current_artifacts,
+            selected_input_placements,
         )
 
     def evaluate_inventory(
         self, kernel, tensors, current_inventory, current_artifacts,
     ):
         """Let XPU choose all kernel-local delivery from persistent inputs."""
+        return self._evaluate(
+            kernel, tensors, current_inventory, current_artifacts,
+            {name: current_inventory[name] for name in kernel.inputs},
+        )
+
+    def _evaluate(
+        self, kernel, tensors, current_inventory, current_artifacts,
+        selected_input_placements,
+    ):
+        """Jointly price current custody, requested input delivery, and compute."""
         try:
             segment_index = dict(kernel.attributes)["segment_index"]
             semantic = self._segments[segment_index]
-            encoded_inputs = {
+            encoded_sources = {
                 tensor_id: self._encode(
                     current_inventory[tensor_id], tensors[tensor_id]
+                )
+                for tensor_id in kernel.inputs
+            }
+            encoded_inputs = {
+                tensor_id: self._encode(
+                    selected_input_placements[tensor_id], tensors[tensor_id]
                 )
                 for tensor_id in kernel.inputs
             }
@@ -136,6 +142,10 @@ class XpuPhysicalCostModel:
                     (name, current_inventory[name]) for name in kernel.inputs
                 )),
                 tuple(sorted(
+                    (name, selected_input_placements[name])
+                    for name in kernel.inputs
+                )),
+                tuple(sorted(
                     (name, artifact.cache_key)
                     for name, artifact in input_artifacts.items()
                 )),
@@ -151,6 +161,9 @@ class XpuPhysicalCostModel:
                     tensors=tensors,
                     input_placements={
                         name: value.xpu for name, value in encoded_inputs.items()
+                    },
+                    source_input_placements={
+                        name: value.xpu for name, value in encoded_sources.items()
                     },
                     input_artifacts=input_artifacts,
                     requested_output_placements=xpu_outputs,
@@ -174,6 +187,11 @@ class XpuPhysicalCostModel:
                     "xpu_metrics": thaw(transition.metrics),
                 }),
                 evidence_digest=transition.evidence_digest,
+                # Entry delivery is kernel-local until XPU returns explicit
+                # retained custody for the requested input materialization.
+                retained_input_placements=tuple(sorted(
+                    (name, current_inventory[name]) for name in kernel.inputs
+                )),
             ))
         if results:
             # One minimum result for each observable physical output state.

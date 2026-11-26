@@ -105,6 +105,33 @@ class XpuPhysicalAdapterTests(unittest.TestCase):
         self.assertFalse(result.feasible)
         self.assertIn("not representable", result.diagnostics[0])
 
+    def test_dram_sources_can_feed_requested_core0_inputs(self):
+        current = {
+            name: self._placement(name, "global-dram")
+            for name in self.kernel.inputs
+        }
+        requested = {
+            name: self._placement(name, "core0-rsram")
+            for name in self.kernel.inputs
+        }
+
+        results = self.backend.evaluate_fixed_inputs(
+            self.kernel, self.tensors, current, {}, requested
+        )
+
+        feasible = tuple(result for result in results if result.feasible)
+        self.assertTrue(feasible)
+        self.assertTrue(all(result.latency_ns > 0 for result in feasible))
+        self.assertTrue(all(
+            dict(result.retained_input_placements) == current
+            for result in feasible
+        ))
+        self.assertTrue(all(
+            thaw(result.metrics)["xpu_metrics"]["selected_recipe_plan"]
+            == "dense-core0"
+            for result in feasible
+        ))
+
     def test_physical_dp_consumes_xpu_output_placement_results(self):
         initial = tuple(
             (name, self._placement(name, "global-dram"))
@@ -135,7 +162,8 @@ class XpuPhysicalAdapterTests(unittest.TestCase):
             ))
         self.assertEqual(result.stats.input_combinations, input_space)
         self.assertEqual(result.stats.cost_queries, input_space)
-        self.assertEqual(result.stats.infeasible_queries, input_space - 1)
+        self.assertGreater(result.stats.infeasible_queries, 0)
+        self.assertLess(result.stats.infeasible_queries, input_space - 1)
         self.assertGreaterEqual(result.stats.feasible_results, 2)
 
 

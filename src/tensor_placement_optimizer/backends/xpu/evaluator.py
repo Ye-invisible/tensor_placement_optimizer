@@ -136,14 +136,22 @@ def evaluate_dram_transition(
     kernel: KernelSpec,
     tensors: Mapping[str, TensorSpec],
     input_placements: Mapping[str, Placement],
+    source_input_placements: Mapping[str, Placement] | None = None,
     input_artifacts: Mapping[str, object],
     requested_output_placements: Mapping[str, Placement],
     semantic=None,
     mapping_handle=None,
 ) -> TransitionCost:
     try:
+        source_input_placements = source_input_placements or input_placements
         input_classes = {
             tensor_id: placement_class(input_placements[tensor_id], tensors[tensor_id])
+            for tensor_id in kernel.inputs
+        }
+        source_classes = {
+            tensor_id: placement_class(
+                source_input_placements[tensor_id], tensors[tensor_id]
+            )
             for tensor_id in kernel.inputs
         }
         if set(requested_output_placements) != set(kernel.outputs):
@@ -166,14 +174,14 @@ def evaluate_dram_transition(
     from xpu_roofline.contracts import ContractViolation, UnsupportedCapability
 
     entry_states = []
-    for tensor_id, placement_kind in input_classes.items():
+    for tensor_id, placement_kind in source_classes.items():
         view = semantic.root_view(tensor_id)
         if placement_kind == "rsram_core0":
             entry_states.append(rsram_entry_state(view))
     entry_states = tuple(entry_states)
     entry_source_memories = tuple(
         (tensor_id, "dram")
-        for tensor_id, placement_kind in input_classes.items()
+        for tensor_id, placement_kind in source_classes.items()
         if placement_kind == "dram"
     )
     output_class = next(iter(output_classes.values()))
@@ -213,9 +221,9 @@ def evaluate_dram_transition(
     rejected = []
     for plan in plans:
         try:
-            if "rsram_core_sharded" in input_classes.values():
+            if "rsram_core_sharded" in source_classes.values():
                 sharded = tuple(
-                    tensor_id for tensor_id, placement_kind in input_classes.items()
+                    tensor_id for tensor_id, placement_kind in source_classes.items()
                     if placement_kind == "rsram_core_sharded"
                 )
                 artifacts = {}
@@ -263,9 +271,9 @@ def evaluate_dram_transition(
                 )
                 source_memories = {
                     identity: (
-                        "rsram" if placement_kind == "rsram_core_sharded" else "dram"
+                    "rsram" if placement_kind == "rsram_core_sharded" else "dram"
                     )
-                    for identity, placement_kind in input_classes.items()
+                    for identity, placement_kind in source_classes.items()
                 }
                 destinations = tuple(
                     (identity, output_memory) for identity in kernel.outputs
@@ -348,6 +356,10 @@ def evaluate_dram_transition(
         "inputs": {
             tensor_id: placement.to_dict()
             for tensor_id, placement in sorted(input_placements.items())
+        },
+        "source_inputs": {
+            tensor_id: placement.to_dict()
+            for tensor_id, placement in sorted(source_input_placements.items())
         },
         "kernel": kernel.id,
         "semantic_digest": semantic.canonical_digest,
