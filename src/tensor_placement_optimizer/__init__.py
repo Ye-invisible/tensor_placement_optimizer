@@ -26,6 +26,12 @@ from .physical_dp import (
     PhysicalKernelCostModel, PhysicalPlacementDomainProvider,
     optimize_physical_placements,
 )
+from .fixed_baseline import (
+    FixedPlacementPlanResult,
+    FixedPlacementStep,
+    FixedPlacementStepResult,
+    execute_fixed_placement_plan,
+)
 from .physical_domain import (
     EnumeratedPhysicalPlacementDomainProvider, HardwarePlacementDomain,
     PhysicalAxisSpec, PhysicalPlacementFacts, StorageDomainSpec,
@@ -75,6 +81,10 @@ __all__ = [
     "load_optimization_request",
     "optimize",
     "optimize_physical_placements",
+    "FixedPlacementPlanResult",
+    "FixedPlacementStep",
+    "FixedPlacementStepResult",
+    "execute_fixed_placement_plan",
     "parse_optimization_request",
     "parse_domain_placement",
     "row_col_reference_domain",

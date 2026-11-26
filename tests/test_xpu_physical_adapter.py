@@ -7,6 +7,9 @@ from tensor_placement_optimizer.backends.xpu import (
 )
 from tensor_placement_optimizer.backends.xpu.placement import parse_placement
 from tensor_placement_optimizer.backends.xpu.semantic import build_semantic_program
+from tensor_placement_optimizer.fixed_baseline import (
+    FixedPlacementStep, execute_fixed_placement_plan,
+)
 from tensor_placement_optimizer.model import (
     KernelSpec, OptimizationProblem, TensorSpec, freeze, thaw,
 )
@@ -214,6 +217,61 @@ class XpuPhysicalAdapterTests(unittest.TestCase):
             dict(result.retained_input_placements)["output"] == sharded_output
             for result in feasible
         ))
+
+    def test_manual_two_kernel_placement_baseline_is_259_ns(self):
+        tensors = dict(self.tensors)
+        tensors["next"] = type(tensors["output"])(
+            "next", tensors["output"].shape, "bf16", "output"
+        )
+        producer = self.kernel
+        consumer = KernelSpec(
+            "region_1", "silu", ("output",), ("next",),
+            freeze({"segment_index": 1}),
+        )
+        backend = XpuPhysicalCostModel(
+            XpuBackendConfig(XPU_ROOT, "A4E"),
+            (self.semantic, build_semantic_program(consumer, tensors)),
+            self.domains,
+        )
+        initial = {
+            name: self._placement(name, "global-dram")
+            for name in producer.inputs
+        }
+        sharded = self._placement(
+            "output", "all-core-rsram", {"row": "M", "col": "M"}
+        )
+        next_dram = next(
+            placement for placement in self.domains.placements_for(tensors["next"])
+            if thaw(placement.attributes)["storage_domain"] == "global-dram"
+        )
+        problem = OptimizationProblem(
+            tuple(tensors.values()),
+            (producer, consumer),
+            producer.inputs,
+            consumer.outputs,
+            tuple(sorted(initial.items())),
+            (("next", next_dram),),
+        )
+
+        result = execute_fixed_placement_plan(
+            problem,
+            backend,
+            (
+                FixedPlacementStep(
+                    producer.id,
+                    tuple(sorted(initial.items())),
+                    (("output", sharded),),
+                ),
+                FixedPlacementStep(
+                    consumer.id,
+                    (("output", sharded),),
+                    (("next", next_dram),),
+                ),
+            ),
+        )
+
+        self.assertEqual([step.latency_ns for step in result.steps], [256, 3])
+        self.assertEqual(result.total_latency_ns, 259)
 
     def test_physical_dp_consumes_xpu_output_placement_results(self):
         initial = tuple(
