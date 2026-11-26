@@ -167,6 +167,38 @@ def rsram_core_sharded_placement(
     ).to_placement()
 
 
+def rsram_mesh_placement(
+    tensor_rank: int,
+    axis_bindings: Mapping[str, int],
+) -> Placement:
+    """Encode an optimizer row/col placement without changing its shard meaning.
+
+    XPU names the four-by-four card axes ``y`` (row) and ``x`` (column).
+    Binding both axes to one tensor axis is equivalently represented by the
+    row-major flattened 16-member ``core`` axis.
+    """
+    if set(axis_bindings) - {"row", "col"}:
+        raise ValueError("XPU mesh placement only accepts row/col bindings")
+    if any(type(axis) is not int or not 0 <= axis < tensor_rank
+           for axis in axis_bindings.values()):
+        raise ValueError("XPU mesh binding names an invalid tensor axis")
+    core_axes: list[str | None] = [None] * tensor_rank
+    row = axis_bindings.get("row")
+    col = axis_bindings.get("col")
+    if row is not None and row == col:
+        core_axes[row] = "core"
+    else:
+        if row is not None:
+            core_axes[row] = "y"
+        if col is not None:
+            core_axes[col] = "x"
+    return XpuPlacementSpec(
+        MemoryPlacement("rsram", "all_cores"),
+        ShardingSpec((None,) * tensor_rank, tuple(core_axes), None),
+        LocalFormat("row_major"),
+    ).to_placement()
+
+
 def placement_class(placement: Placement, tensor: TensorSpec) -> str:
     spec = parse_placement(placement, tensor)
     rank = len(tensor.shape)
@@ -176,6 +208,10 @@ def placement_class(placement: Placement, tensor: TensorSpec) -> str:
         return "rsram_core0"
     if spec == parse_placement(rsram_core_sharded_placement(rank), tensor):
         return "rsram_core_sharded"
+    if (spec.memory == MemoryPlacement("rsram", "all_cores")
+            and spec.sharding.partial_state is None
+            and spec.local_format == LocalFormat("row_major")):
+        return "rsram_mesh"
     raise ValueError(
         f"tensor {tensor.id!r} has an unsupported XPU placement {spec!r}"
     )

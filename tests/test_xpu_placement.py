@@ -8,6 +8,7 @@ from tensor_placement_optimizer.backends.xpu.placement import (
     dram_placement,
     parse_placement,
     rsram_core0_placement,
+    rsram_mesh_placement,
 )
 from tensor_placement_optimizer.model import TensorSpec
 
@@ -60,6 +61,21 @@ class XpuPlacementTests(unittest.TestCase):
         ).to_placement()
 
         self.assertNotEqual(complete, partial)
+
+    def test_row_col_bindings_encode_mesh_axes_and_replication(self):
+        two_dimensional = parse_placement(
+            rsram_mesh_placement(2, {"row": 0, "col": 1}), self.tensor
+        )
+        row_only = parse_placement(
+            rsram_mesh_placement(2, {"row": 0}), self.tensor
+        )
+        flattened = parse_placement(
+            rsram_mesh_placement(2, {"row": 0, "col": 0}), self.tensor
+        )
+
+        self.assertEqual(two_dimensional.sharding.core_placement, ("y", "x"))
+        self.assertEqual(row_only.sharding.core_placement, ("y", None))
+        self.assertEqual(flattened.sharding.core_placement, ("core", None))
 
 
 if __name__ == "__main__":

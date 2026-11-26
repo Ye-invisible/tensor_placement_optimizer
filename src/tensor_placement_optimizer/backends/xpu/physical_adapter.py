@@ -8,6 +8,7 @@ from .cost_model import XpuBackendConfig, XpuCostModel
 from .evaluator import XpuBoundaryArtifact, evaluate_dram_transition
 from .placement import (
     dram_placement,
+    rsram_mesh_placement,
     rsram_core0_placement,
     rsram_core_sharded_placement,
 )
@@ -102,6 +103,18 @@ class XpuPhysicalCostModel:
                 False,
                 diagnostics=(f"foreign XPU artifacts: {', '.join(foreign)}",),
             ),)
+        mismatched = tuple(
+            tensor_id for tensor_id, artifact in input_artifacts.items()
+            if artifact.tensor_id != tensor_id
+        )
+        if mismatched:
+            return (PhysicalKernelCostResult(
+                False,
+                diagnostics=(
+                    "XPU boundary artifact tensor mismatch: "
+                    + ", ".join(mismatched),
+                ),
+            ),)
 
         output_domains = tuple(
             tuple(
@@ -112,6 +125,7 @@ class XpuPhysicalCostModel:
                     placement, tensors[tensor_id]
                 ),)
                 if encoded is not None
+                and encoded.placement_class != "rsram_mesh"
             )
             for tensor_id in kernel.outputs
         )
@@ -177,6 +191,13 @@ class XpuPhysicalCostModel:
                 (tensor_id, artifact)
                 for tensor_id, artifact in transition.output_artifacts
             )
+            if (set(dict(retained)) != set(kernel.outputs)
+                    or any(artifact.tensor_id != tensor_id
+                           for tensor_id, artifact in retained)):
+                rejected.append(
+                    "XPU transition did not prove custody for every output"
+                )
+                continue
             results.append(PhysicalKernelCostResult(
                 True,
                 transition.latency_ns,
@@ -254,14 +275,28 @@ class XpuPhysicalCostModel:
             return _EncodedPlacement(
                 placement, rsram_core0_placement(rank), "rsram_core0"
             )
-        first_axis = tensor.shape[0][0]
-        if (value["memory"] == "rsram"
-                and value["owner"] == "all_cores"
-                and bindings == (("col", first_axis), ("row", first_axis))):
+        if value["memory"] == "rsram" and value["owner"] == "all_cores":
+            logical_axes = {name: index for index, (name, _extent) in enumerate(
+                tensor.shape
+            )}
+            if any(physical not in {"row", "col"}
+                   or logical not in logical_axes
+                   for physical, logical in bindings):
+                raise ValueError("physical mesh binding is not declared")
+            xpu = rsram_mesh_placement(
+                rank,
+                {physical: logical_axes[logical]
+                 for physical, logical in bindings},
+            )
+            placement_class = (
+                "rsram_core_sharded"
+                if xpu == rsram_core_sharded_placement(rank, tensor_axis=0)
+                else "rsram_mesh"
+            )
             return _EncodedPlacement(
                 placement,
-                rsram_core_sharded_placement(rank, tensor_axis=0),
-                "rsram_core_sharded",
+                xpu,
+                placement_class,
             )
         raise ValueError(
             f"physical placement is not representable by current XPU: {value}"

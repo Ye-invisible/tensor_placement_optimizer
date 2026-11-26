@@ -5,6 +5,7 @@ import unittest
 from tensor_placement_optimizer.backends.xpu import (
     XpuBackendConfig, XpuPhysicalCostModel,
 )
+from tensor_placement_optimizer.backends.xpu.placement import parse_placement
 from tensor_placement_optimizer.backends.xpu.semantic import build_semantic_program
 from tensor_placement_optimizer.model import (
     KernelSpec, OptimizationProblem, TensorSpec, freeze, thaw,
@@ -89,7 +90,7 @@ class XpuPhysicalAdapterTests(unittest.TestCase):
             {"dense-batch-shard", "dense-query-shard"},
         )
 
-    def test_unrepresentable_input_fails_closed(self):
+    def test_encoded_row_shard_fails_closed_without_exact_mapping(self):
         row_sharded = self._placement(
             "x", "all-core-rsram", {"row": "M"}
         )
@@ -103,7 +104,32 @@ class XpuPhysicalAdapterTests(unittest.TestCase):
         )
 
         self.assertFalse(result.feasible)
-        self.assertIn("not representable", result.diagnostics[0])
+        self.assertIn("exact row/col placement is encoded", result.diagnostics[0])
+
+    def test_all_eleven_physical_placements_have_exact_xpu_encoding(self):
+        tensor = self.tensors["x"]
+        encoded = tuple(
+            self.backend._encode(placement, tensor)
+            for placement in self.domains.placements_for(tensor)
+        )
+
+        self.assertEqual(len(encoded), 11)
+        self.assertTrue(all(
+            parse_placement(item.xpu, tensor) for item in encoded
+        ))
+        by_bindings = {
+            tuple(sorted(thaw(item.physical.attributes)["axis_bindings"].items())):
+            parse_placement(item.xpu, tensor).sharding.core_placement
+            for item in encoded
+            if thaw(item.physical.attributes)["storage_domain"]
+            == "all-core-rsram"
+        }
+        self.assertEqual(by_bindings[(("row", "M"),)], ("y", None))
+        self.assertEqual(by_bindings[(("col", "K"),)], (None, "x"))
+        self.assertEqual(
+            by_bindings[(("col", "K"), ("row", "M"))], ("y", "x")
+        )
+        self.assertEqual(by_bindings[()], (None, None))
 
     def test_dram_sources_can_feed_requested_core0_inputs(self):
         current = {
@@ -129,6 +155,63 @@ class XpuPhysicalAdapterTests(unittest.TestCase):
         self.assertTrue(all(
             thaw(result.metrics)["xpu_metrics"]["selected_recipe_plan"]
             == "dense-core0"
+            for result in feasible
+        ))
+
+    def test_producer_artifact_becomes_consumer_boundary_state(self):
+        tensors = dict(self.tensors)
+        tensors["next"] = type(tensors["output"])(
+            "next", tensors["output"].shape, "bf16", "output"
+        )
+        producer = self.kernel
+        consumer = KernelSpec(
+            "region_1", "silu", ("output",), ("next",),
+            freeze({"segment_index": 1}),
+        )
+        consumer_semantic = build_semantic_program(consumer, tensors)
+        backend = XpuPhysicalCostModel(
+            XpuBackendConfig(XPU_ROOT, "A4E"),
+            (self.semantic, consumer_semantic),
+            self.domains,
+        )
+        current = {
+            name: self._placement(name, "global-dram")
+            for name in producer.inputs
+        }
+        producer_results = backend.evaluate_fixed_inputs(
+            producer, tensors, current, {}, current
+        )
+        sharded_output = self._placement(
+            "output", "all-core-rsram", {"row": "M", "col": "M"}
+        )
+        produced = next(
+            result for result in producer_results
+            if result.feasible
+            and dict(result.output_placements)["output"] == sharded_output
+        )
+        artifact = dict(produced.retained_artifacts)["output"]
+
+        consumed = backend.evaluate_fixed_inputs(
+            consumer,
+            tensors,
+            {"output": sharded_output},
+            {"output": artifact},
+            {"output": sharded_output},
+        )
+        feasible = tuple(result for result in consumed if result.feasible)
+        next_dram = next(
+            placement for placement in self.domains.placements_for(tensors["next"])
+            if thaw(placement.attributes)["storage_domain"] == "global-dram"
+        )
+        dram_result = next(
+            result for result in feasible
+            if dict(result.output_placements)["next"] == next_dram
+        )
+
+        self.assertTrue(feasible)
+        self.assertEqual(dram_result.latency_ns, 3)
+        self.assertTrue(all(
+            dict(result.retained_input_placements)["output"] == sharded_output
             for result in feasible
         ))
 

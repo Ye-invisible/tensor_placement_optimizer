@@ -154,6 +154,11 @@ def evaluate_dram_transition(
             )
             for tensor_id in kernel.inputs
         }
+        if "rsram_mesh" in (*input_classes.values(), *source_classes.values()):
+            raise ValueError(
+                "exact row/col placement is encoded but current XPU mapping "
+                "does not yet expose a matching recipe contract"
+            )
         if set(requested_output_placements) != set(kernel.outputs):
             raise ValueError("requested outputs do not match kernel outputs")
         output_classes = {
@@ -177,7 +182,30 @@ def evaluate_dram_transition(
     for tensor_id, placement_kind in source_classes.items():
         view = semantic.root_view(tensor_id)
         if placement_kind == "rsram_core0":
-            entry_states.append(rsram_entry_state(view))
+            artifact = input_artifacts.get(tensor_id)
+            if artifact is None:
+                # An initial externally declared resident input has no producer
+                # proof. Produced values must reuse their real custody below.
+                entry_states.append(rsram_entry_state(view))
+            elif isinstance(artifact, XpuBoundaryArtifact):
+                from xpu_roofline.application.card_stage_handoff import (
+                    terminal_card_handoff_source_states,
+                )
+                entry_states.extend(
+                    state
+                    for group in terminal_card_handoff_source_states(
+                        artifact.pipeline,
+                        ((artifact.tensor_id, view),),
+                    )
+                    for state in group
+                )
+            else:
+                return TransitionCost(
+                    False,
+                    diagnostics=(
+                        f"input {tensor_id!r} has foreign boundary custody",
+                    ),
+                )
     entry_states = tuple(entry_states)
     entry_source_memories = tuple(
         (tensor_id, "dram")
