@@ -2,28 +2,43 @@ from __future__ import annotations
 
 from typing import Mapping, Protocol
 
-from .model import KernelSpec, Placement, TensorSpec, TransitionCost
+from .model import (
+    InputPreparationCost,
+    KernelSpec,
+    Placement,
+    TensorSpec,
+    TransitionCost,
+)
 
 
 class KernelCostModel(Protocol):
-    """Device-specific placement enumeration and constrained kernel costing."""
+    """Device-specific costing under fixed placement boundary constraints."""
 
     @property
     def identity(self) -> str: ...
 
-    def placements_for(
+    def prepare_inputs(
         self,
-        tensor: TensorSpec,
-        *,
         kernel: KernelSpec,
-        output_index: int,
-    ) -> tuple[Placement, ...]: ...
+        tensors: Mapping[str, TensorSpec],
+        input_placements: Mapping[str, Placement],
+        input_artifacts: Mapping[str, object],
+        requested_input_placements: Mapping[str, Placement],
+    ) -> InputPreparationCost: ...
 
     def evaluate(
         self,
         kernel: KernelSpec,
         tensors: Mapping[str, TensorSpec],
         input_placements: Mapping[str, Placement],
+        input_artifacts: Mapping[str, object],
         requested_output_placements: Mapping[str, Placement],
     ) -> TransitionCost: ...
+
+    def validate_live_state(
+        self,
+        tensors: Mapping[str, TensorSpec],
+        placements: Mapping[str, Placement],
+        artifacts: Mapping[str, object],
+    ) -> bool: ...
 

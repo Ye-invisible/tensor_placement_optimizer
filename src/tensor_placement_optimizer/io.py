@@ -39,6 +39,9 @@ def parse_problem(document: Mapping[str, Any]) -> OptimizationProblem:
     initial = document.get("initial_placements")
     if not isinstance(initial, Mapping):
         raise ValueError("initial_placements must be a mapping")
+    required_outputs = document.get("required_output_placements", {})
+    if not isinstance(required_outputs, Mapping):
+        raise ValueError("required_output_placements must be a mapping")
     return OptimizationProblem(
         tensors=tensors,
         kernels=kernels,
@@ -47,6 +50,10 @@ def parse_problem(document: Mapping[str, Any]) -> OptimizationProblem:
         initial_placements=tuple(
             (str(tensor_id), Placement.from_dict(value))
             for tensor_id, value in initial.items()
+        ),
+        required_output_placements=tuple(
+            (str(tensor_id), Placement.from_dict(value))
+            for tensor_id, value in required_outputs.items()
         ),
     )
 

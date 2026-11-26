@@ -1,0 +1,92 @@
+# XPU Physical DP Adapter
+
+## 接口
+
+`XpuPhysicalCostModel` 实现新 physical DP 的 cost model 协议：
+
+```python
+results = cost_model.evaluate_fixed_inputs(
+    kernel,
+    tensors,
+    current_inventory,
+    current_artifacts,
+    selected_input_placements,
+)
+```
+
+输入是切分后的 XPU `stage.program` 和当前真实持久 tensor inventory。返回值是
+按实际输出 placement 区分的 `PhysicalKernelCostResult` 列表。
+
+## PT2 路径
+
+有 Torch 的环境中：
+
+```python
+session = XpuOptimizationSession.from_request(...)
+problem, domains, cost_model = session.build_physical_kernel_cut_problem()
+result = optimize_physical_placements(problem, domains, cost_model)
+```
+
+流程为：
+
+```text
+PT2
+  -> XPU import
+  -> XPU partition_torch_operation_stages
+  -> stage.program
+  -> XpuPhysicalCostModel
+  -> XPU mapping/scheduling
+  -> output physical placements + latency
+  -> physical DP
+```
+
+Adapter 不实现 SUMMA、delivery plan 或 compute mapping；这些仍由 XPU 负责。
+
+## 当前可编码的 Placement
+
+第一版只接受当前 XPU 已验证的三类状态：
+
+```text
+global DRAM，complete replicated
+core0 RSRAM，complete replicated
+all-core RSRAM，row/col 共同线性切分 tensor axis 0
+```
+
+第三类会规范化为 XPU 已支持的：
+
+```text
+flattened core=16 -> tensor axis 0
+```
+
+当前明确拒绝：
+
+```text
+仅 row 或仅 col 分片
+row/col 分别切不同 tensor axes
+非 axis-0 分片
+partial value
+ASRAM/WSRAM
+任意 input placement conversion
+```
+
+拒绝的候选返回 `feasible=False`，不会伪造 XPU cost。
+
+## 当前执行方式
+
+对当前持久输入 placement，adapter：
+
+1. 编码 XPU source inventory；
+2. 由 XPU 在 kernel 内选择 direct、staging 或 streamed delivery；
+3. 枚举 physical domain 中当前可由 XPU 表达的输出 placement；
+4. 对每个输出调用现有 XPU mapping 和 scheduler；
+5. 验证 XPU 实际 terminal placement；
+6. 相同输出物理状态只保留最低 latency；
+7. 将 XPU producer pipeline 作为 opaque artifact 交给下一 kernel。
+
+DP 不再枚举一个必须在 kernel 前完整 materialize 的目标输入 placement。
+DRAM staging、SUMMA panel delivery 等是 kernel-local sub-op，由 XPU 放进同一次
+排程。需要跨 kernel 保留的转换，后续应作为独立 retained transition 建模。
+
+这是兼容当前未修改 XPU 的第一版接口。未来 XPU 若提供“输入 placement +
+输出 placement 可选”的统一查询，可以替换 adapter 内部枚举，不改变 physical
+DP。

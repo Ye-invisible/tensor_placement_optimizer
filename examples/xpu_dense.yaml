@@ -1,0 +1,40 @@
+schema_version: 1
+
+tensors:
+  - id: x
+    shape: {M: 32, K: 32}
+    dtype: bf16
+    role: input
+  - id: weight
+    shape: {N: 32, K: 32}
+    dtype: bf16
+    role: parameter
+  - id: output
+    shape: {M: 32, N: 32}
+    dtype: bf16
+    role: output
+
+kernels:
+  - id: projection
+    operation: matmul
+    inputs: [x, weight]
+    outputs: [output]
+
+graph_inputs: [x, weight]
+graph_outputs: [output]
+
+initial_placements:
+  x: &dram
+    backend: xpu
+    kind: tensor
+    attributes:
+      memory: {tier: dram, owner: global}
+      sharding:
+        rank_placement: [null, null]
+        core_placement: [null, null]
+        partial_state: null
+      local_format: {kind: row_major, parameters: {}}
+  weight: *dram
+
+required_output_placements:
+  output: *dram

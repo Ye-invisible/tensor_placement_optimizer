@@ -71,6 +71,7 @@ class OptimizationProblem:
     graph_inputs: tuple[str, ...]
     graph_outputs: tuple[str, ...]
     initial_placements: tuple[tuple[str, Placement], ...]
+    required_output_placements: tuple[tuple[str, Placement], ...] = ()
 
     @property
     def tensors_by_id(self) -> dict[str, TensorSpec]:
@@ -85,6 +86,62 @@ class TransitionCost:
     metrics: FrozenValue = ()
     diagnostics: tuple[str, ...] = ()
     evidence_digest: str = ""
+    output_artifacts: tuple[tuple[str, object], ...] = field(
+        default=(), compare=False, repr=False,
+    )
+
+
+@dataclass(frozen=True)
+class InputPlacementCandidate:
+    """One backend-valid joint input placement request for a kernel."""
+
+    requested_inputs: tuple[tuple[str, Placement], ...]
+    candidate_class: str = ""
+    lower_bound_ns: int | None = None
+
+
+@dataclass(frozen=True)
+class InputPreparationCost:
+    feasible: bool
+    latency_ns: int = 0
+    input_placements: tuple[tuple[str, Placement], ...] = ()
+    metrics: FrozenValue = ()
+    diagnostics: tuple[str, ...] = ()
+    evidence_digest: str = ""
+    input_artifacts: tuple[tuple[str, object], ...] = field(
+        default=(), compare=False, repr=False,
+    )
+
+
+@dataclass(frozen=True)
+class KernelMappingContract:
+    """One executable mapping and its projected tensor boundary placements."""
+
+    id: str
+    required_inputs: tuple[tuple[str, Placement], ...]
+    output_placements: tuple[tuple[str, Placement], ...]
+    mapping_handle: FrozenValue = ()
+    lower_bound_ns: int | None = None
+
+
+@dataclass(frozen=True)
+class BoundaryCandidate:
+    """One backend-valid joint placement request for all kernel outputs."""
+
+    requested_outputs: tuple[tuple[str, Placement], ...]
+    candidate_class: str = ""
+    lower_bound_ns: int | None = None
+
+
+@dataclass(frozen=True)
+class PlacementTransition:
+    """One joint kernel boundary implied by an axis-binding assignment."""
+
+    required_inputs: tuple[tuple[str, Placement], ...]
+    produced_outputs: tuple[tuple[str, Placement], ...]
+    candidate_class: str = ""
+    binding: FrozenValue = ()
+    lower_bound_ns: int | None = None
 
 
 @dataclass(frozen=True)
@@ -95,6 +152,13 @@ class KernelDecision:
     latency_ns: int
     metrics: FrozenValue = ()
     evidence_digest: str = ""
+    input_placements: tuple[tuple[str, Placement], ...] = ()
+    prepared_input_placements: tuple[tuple[str, Placement], ...] = ()
+    preparation_latency_ns: int = 0
+    preparation_metrics: FrozenValue = ()
+    preparation_evidence_digest: str = ""
+    mapping_contract_id: str = ""
+    mapping_handle: FrozenValue = ()
 
 
 @dataclass(frozen=True)
@@ -111,4 +175,54 @@ class OptimizationResult:
     final_placements: tuple[tuple[str, Placement], ...]
     decisions: tuple[KernelDecision, ...]
     stats: OptimizationStats = field(default_factory=OptimizationStats)
+    diagnostics: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class PhysicalKernelCostResult:
+    feasible: bool
+    latency_ns: int = 0
+    output_placements: tuple[tuple[str, Placement], ...] = ()
+    retained_artifacts: tuple[tuple[str, object], ...] = field(
+        default=(), compare=False, repr=False,
+    )
+    metrics: FrozenValue = ()
+    diagnostics: tuple[str, ...] = ()
+    evidence_digest: str = ""
+    # Actual persistent input placements after the execution.  An empty value
+    # keeps the v1 contract: requested inputs were materialized and retained.
+    retained_input_placements: tuple[tuple[str, Placement], ...] = ()
+
+
+@dataclass(frozen=True)
+class PhysicalKernelDecision:
+    kernel_id: str
+    source_input_placements: tuple[tuple[str, Placement], ...]
+    selected_input_placements: tuple[tuple[str, Placement], ...]
+    output_placements: tuple[tuple[str, Placement], ...]
+    latency_ns: int
+    retained_input_placements: tuple[tuple[str, Placement], ...] = ()
+    metrics: FrozenValue = ()
+    evidence_digest: str = ""
+
+
+@dataclass(frozen=True)
+class PhysicalOptimizationStats:
+    input_combinations: int = 0
+    cost_queries: int = 0
+    infeasible_queries: int = 0
+    feasible_results: int = 0
+    merged_states: int = 0
+    peak_labels: int = 0
+
+
+@dataclass(frozen=True)
+class PhysicalOptimizationResult:
+    total_latency_ns: int
+    final_placements: tuple[tuple[str, Placement], ...]
+    decisions: tuple[PhysicalKernelDecision, ...]
+    stats: PhysicalOptimizationStats = field(
+        default_factory=PhysicalOptimizationStats
+    )
+    diagnostics: tuple[str, ...] = ()
 
