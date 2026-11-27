@@ -243,7 +243,11 @@ class MimicPlacedBlockCostModel:
         )))
 
     def records_as_dicts(self):
-        return tuple(_record_as_dict(record) for record in self.records)
+        return tuple(
+            _record_as_dict(record, kernel_id)
+            for kernel_id, session in self._sessions.items()
+            for record in session.records
+        )
 
 
 def _to_dp_result(result):
@@ -305,8 +309,9 @@ def _output_frontier(kernel, hardware, requested_outputs):
     return tuple(product(*domains))
 
 
-def _record_as_dict(record):
+def _record_as_dict(record, kernel_id):
     return {
+        "kernel_id": kernel_id,
         "source_inventory": {name: {
             "placement": entry.placement.to_dict(),
             "custody": entry.custody.cache_key if entry.custody else None,

@@ -47,11 +47,16 @@ Optimizer 的 workload 必须是 PT2。block、kernel、tensor、graph input/out
 PYTHONPATH=src .venv-pt2/bin/python examples/run_mimic_dp_proof.py \
   path/to/exported_program.pt2 \
   --seed 42 \
+  --output-mode best \
   --record /tmp/mimic_dp_record.json
 ```
 
 默认运行 exact DP。较大的 PT2 可以显式添加 `--beam-width N` 控制每个 kernel
 边界保留的 Top-K state；此时结果是近似搜索，不再声明全局最优。
+
+`--output-mode best` 只记录最优路径的总时间，以及每个 kernel 的 source、requested、
+retained 和 output placement 与单步时间。`--output-mode all` 额外记录所有实际评估
+的请求、完整 output placement frontier 和每个结果的时间；真实 block 的文件可能很大。
 
 正确性测试对 20 个 seed 分别执行两条独立路径：
 

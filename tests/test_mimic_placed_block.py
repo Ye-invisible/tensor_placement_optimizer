@@ -67,7 +67,9 @@ def test_same_request_replays_identically_and_records_custody():
         isinstance(handle, MimicCustodyHandle)
         for result in first for _name, handle in result.retained_artifacts
     )
-    assert model.records_as_dicts()[0]["results"]
+    record = model.records_as_dicts()[0]
+    assert record["kernel_id"] == "k0"
+    assert record["results"]
 
 
 def test_strict_session_api_returns_frontier_and_honors_requested_outputs():

@@ -21,6 +21,7 @@ def main() -> None:
     parser.add_argument("--xpu-root", type=Path, default=Path("third_party/xpu-simulator"))
     parser.add_argument("--hardware", default="A4E")
     parser.add_argument("--beam-width", type=int)
+    parser.add_argument("--output-mode", choices=("best", "all"), default="best")
     args = parser.parse_args()
     if args.beam_width is not None and args.beam_width <= 0:
         parser.error("--beam-width must be a positive integer")
@@ -48,25 +49,41 @@ def main() -> None:
     result = optimize_physical_placements(
         problem, domains, model, max_labels_per_stage=args.beam_width
     )
+    best = {
+        "optimality": "global" if args.beam_width is None else "approximate",
+        "total_latency_ns": result.total_latency_ns,
+        "final_placements": {
+            name: placement.to_dict() for name, placement in result.final_placements
+        },
+        "kernels": [{
+            "kernel_id": item.kernel_id,
+            "latency_ns": item.latency_ns,
+            "source_inputs": _placements_dict(item.source_input_placements),
+            "requested_inputs": _placements_dict(item.selected_input_placements),
+            "retained_inputs": _placements_dict(item.retained_input_placements),
+            "outputs": _placements_dict(item.output_placements),
+            "evidence_digest": item.evidence_digest,
+        } for item in result.decisions],
+    }
     report = {
         "source": str(source),
         "seed": args.seed,
+        "output_mode": args.output_mode,
         "search_mode": "beam" if args.beam_width is not None else "exact",
         "beam_width": args.beam_width,
         "kernel_count": len(problem.kernels),
         "kernels": [kernel.id for kernel in problem.kernels],
-        "total_latency_ns": result.total_latency_ns,
-        "decisions": [{
-            "kernel_id": item.kernel_id,
-            "latency_ns": item.latency_ns,
-            "evidence_digest": item.evidence_digest,
-        } for item in result.decisions],
-        "queries": model.records_as_dicts(),
+        "best": best,
+        "query_count": len(model.records),
     }
+    if args.output_mode == "all":
+        report["all_cases"] = model.records_as_dicts()
     args.record.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({
         "source": str(source),
         "seed": args.seed,
+        "output_mode": args.output_mode,
+        "optimality": best["optimality"],
         "kernel_count": len(problem.kernels),
         "total_latency_ns": result.total_latency_ns,
         "query_count": len(model.records),
@@ -108,6 +125,10 @@ def _pt2_input_shapes(source: Path):
             )
         result[name] = list(shape)
     return result
+
+
+def _placements_dict(rows):
+    return {name: placement.to_dict() for name, placement in rows}
 
 
 if __name__ == "__main__":

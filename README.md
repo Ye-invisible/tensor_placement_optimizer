@@ -61,8 +61,13 @@ the same placed-block cost queries expected from XPU:
 PYTHONPATH=src .venv-pt2/bin/python examples/run_mimic_dp_proof.py \
   path/to/exported_program.pt2 \
   --seed 42 \
+  --output-mode best \
   --record /tmp/mimic_dp_record.json
 ```
+
+`--output-mode best` reports the selected total latency and every kernel's
+source, requested, retained, and output placements. `--output-mode all` also
+records every evaluated placement frontier result and its latency.
 
 Static user-input shapes are read from PT2 graph metadata. Hardware, runtime
 inventory, required output placement, and search policy remain external runtime
