@@ -46,8 +46,14 @@ def optimize_physical_placements(
     problem: OptimizationProblem,
     domains: PhysicalPlacementDomainProvider,
     cost_model: PhysicalKernelCostModel,
+    *,
+    max_labels_per_stage: int | None = None,
 ) -> PhysicalOptimizationResult:
     """Exact layered DP over per-tensor physical input placement domains."""
+    if (max_labels_per_stage is not None
+            and (type(max_labels_per_stage) is not int
+                 or max_labels_per_stage <= 0)):
+        raise ValueError("max_labels_per_stage must be a positive integer")
     tensors = problem.tensors_by_id
     _validate_problem(problem)
     domain_cache = {
@@ -66,7 +72,7 @@ def optimize_physical_placements(
     initial_label = _Label(0, initial, ())
     labels = {_state_key(cost_model, initial, ()): initial_label}
     last_use = _last_use(problem)
-    input_combinations = cost_queries = infeasible = feasible = merged = 0
+    input_combinations = cost_queries = infeasible = feasible = merged = pruned = 0
     peak_labels = 1
     diagnostics = []
 
@@ -144,7 +150,17 @@ def optimize_physical_placements(
                         raise ValueError(
                             f"cost model returned artifact for dead/unknown tensor in {kernel.id!r}"
                         )
-                    updated_artifacts = {**artifacts, **retained}
+                    changed_placements = {
+                        tensor_id for tensor_id, placement in updated.items()
+                        if tensor_id in current
+                        and current[tensor_id] != placement
+                    }
+                    updated_artifacts = {
+                        tensor_id: artifact
+                        for tensor_id, artifact in artifacts.items()
+                        if tensor_id not in changed_placements
+                    }
+                    updated_artifacts.update(retained)
                     updated_artifacts = tuple(sorted(
                         (tensor_id, artifact)
                         for tensor_id, artifact in updated_artifacts.items()
@@ -185,6 +201,14 @@ def optimize_physical_placements(
                         next_labels[key] = candidate
         if not next_labels:
             raise ValueError(f"no feasible physical transition for {kernel.id!r}")
+        if (max_labels_per_stage is not None
+                and len(next_labels) > max_labels_per_stage):
+            ordered = sorted(
+                next_labels.items(),
+                key=lambda item: (item[1].latency_ns, repr(item[0])),
+            )
+            pruned += len(ordered) - max_labels_per_stage
+            next_labels = dict(ordered[:max_labels_per_stage])
         labels = next_labels
         peak_labels = max(peak_labels, len(labels))
 
@@ -206,7 +230,7 @@ def optimize_physical_placements(
         winner.decisions,
         PhysicalOptimizationStats(
             input_combinations, cost_queries, infeasible, feasible, merged,
-            peak_labels,
+            peak_labels, pruned,
         ),
         tuple(dict.fromkeys(diagnostics)),
     )

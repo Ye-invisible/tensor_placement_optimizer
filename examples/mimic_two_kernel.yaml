@@ -1,0 +1,29 @@
+schema_version: 1
+
+tensors:
+  - {id: x, shape: {M: 8}, dtype: bf16, role: input}
+  - {id: hidden, shape: {M: 8}, dtype: bf16}
+  - {id: output, shape: {M: 8}, dtype: bf16, role: output}
+
+kernels:
+  - {id: projection, operation: linear, inputs: [x], outputs: [hidden]}
+  - {id: activation, operation: silu, inputs: [hidden], outputs: [output]}
+
+graph_inputs: [x]
+graph_outputs: [output]
+
+initial_placements:
+  x:
+    backend: physical
+    kind: tensor
+    attributes:
+      hardware_domain: row-col-4x4-v1
+      storage_domain: global-dram
+      memory: dram
+      owner: global
+      axis_bindings: {}
+      shard_factors: {}
+      replication_axes: {}
+      local_shape: {M: 8}
+      local_format: row_major
+      value_state: complete

@@ -1,5 +1,9 @@
 import unittest
+from itertools import product
 
+from tensor_placement_optimizer.fixed_baseline import (
+    FixedPlacementStep, execute_fixed_placement_plan,
+)
 from tensor_placement_optimizer.io import parse_problem
 from tensor_placement_optimizer.model import (
     PhysicalKernelCostResult, Placement,
@@ -23,6 +27,116 @@ class _StaticDomains:
 
 
 class PhysicalDpTests(unittest.TestCase):
+    def test_dp_matches_exhaustive_fixed_plan_oracle(self):
+        p0, p1 = _placement("p0"), _placement("p1")
+        problem = parse_problem({
+            "schema_version": 1,
+            "tensors": [
+                {"id": "x", "shape": {"M": 1}, "dtype": "bf16"},
+                {"id": "bias", "shape": {"M": 1}, "dtype": "bf16"},
+                {"id": "h", "shape": {"M": 1}, "dtype": "bf16"},
+                {"id": "y", "shape": {"M": 1}, "dtype": "bf16"},
+            ],
+            "kernels": [
+                {"id": "produce", "operation": "produce", "inputs": ["x"],
+                 "outputs": ["h"]},
+                {"id": "join", "operation": "join", "inputs": ["h", "bias"],
+                 "outputs": ["y"]},
+            ],
+            "graph_inputs": ["x", "bias"],
+            "graph_outputs": ["y"],
+            "initial_placements": {"x": p0.to_dict(), "bias": p1.to_dict()},
+            "required_output_placements": {"y": p0.to_dict()},
+        })
+
+        class Cost:
+            def evaluate_fixed_inputs(
+                self, kernel, tensors, inventory, artifacts, selected,
+            ):
+                outputs = (p0, p1) if kernel.id == "produce" else (p0,)
+                transition = sum(
+                    3 for name, target in selected.items()
+                    if inventory[name] != target
+                )
+                compute = (
+                    8 if kernel.id == "produce" and selected["x"] == p0 else
+                    2 if kernel.id == "produce" else
+                    20 if selected["h"] == p0 else 1
+                )
+                return tuple(
+                    PhysicalKernelCostResult(
+                        True,
+                        transition + compute + (1 if output == p1 else 0),
+                        ((kernel.outputs[0], output),),
+                        retained_input_placements=tuple(sorted(selected.items())),
+                    )
+                    for output in outputs
+                )
+
+        domains = _StaticDomains({
+            name: (p0, p1) for name in ("x", "bias", "h", "y")
+        })
+        dp = optimize_physical_placements(problem, domains, Cost())
+
+        fixed_costs = []
+        # Every complete placement plan is evaluated independently. There is
+        # no DP state merge or pruning in this oracle.
+        for x_target, h_output, h_target, bias_target in product(
+            (p0, p1), repeat=4
+        ):
+            plan = (
+                FixedPlacementStep(
+                    "produce", (("x", x_target),), (("h", h_output),)
+                ),
+                FixedPlacementStep(
+                    "join",
+                    (("h", h_target), ("bias", bias_target)),
+                    (("y", p0),),
+                ),
+            )
+            fixed_costs.append(execute_fixed_placement_plan(
+                problem, Cost(), plan
+            ).total_latency_ns)
+
+        self.assertEqual(len(fixed_costs), 16)
+        self.assertEqual(dp.total_latency_ns, min(fixed_costs))
+        self.assertEqual(dp.total_latency_ns, 7)
+
+    def test_label_budget_prunes_after_each_kernel(self):
+        p0, p1 = _placement("p0"), _placement("p1")
+        problem = parse_problem({
+            "schema_version": 1,
+            "tensors": [
+                {"id": "x", "shape": {"M": 1}, "dtype": "bf16"},
+                {"id": "out", "shape": {"M": 1}, "dtype": "bf16"},
+            ],
+            "kernels": [{"id": "produce", "operation": "produce",
+                         "inputs": ["x"], "outputs": ["out"]}],
+            "graph_inputs": ["x"],
+            "graph_outputs": ["out"],
+            "initial_placements": {"x": p0.to_dict()},
+        })
+
+        class Cost:
+            def evaluate_fixed_inputs(
+                self, kernel, tensors, inventory, artifacts, selected,
+            ):
+                return (
+                    PhysicalKernelCostResult(True, 2, (("out", p0),)),
+                    PhysicalKernelCostResult(True, 1, (("out", p1),)),
+                )
+
+        result = optimize_physical_placements(
+            problem,
+            _StaticDomains({"x": (p0,), "out": (p0, p1)}),
+            Cost(),
+            max_labels_per_stage=1,
+        )
+
+        self.assertEqual(result.total_latency_ns, 1)
+        self.assertEqual(dict(result.final_placements)["out"], p1)
+        self.assertEqual(result.stats.pruned_labels, 1)
+
     def test_two_kernel_four_tensor_uses_full_per_tensor_domains(self):
         problem = parse_problem({
             "schema_version": 1,
@@ -344,6 +458,70 @@ class PhysicalDpTests(unittest.TestCase):
         )
 
         self.assertEqual(set(observed[0]), {"bias", "h"})
+
+    def test_changed_retained_placement_invalidates_old_artifact(self):
+        p0, p1 = _placement("p0"), _placement("p1")
+        old_custody = object()
+        problem = parse_problem({
+            "schema_version": 1,
+            "tensors": [
+                {"id": name, "shape": {"M": 1}, "dtype": "bf16"}
+                for name in ("x", "h", "middle", "y")
+            ],
+            "kernels": [
+                {"id": "produce", "operation": "produce",
+                 "inputs": ["x"], "outputs": ["h"]},
+                {"id": "move", "operation": "move",
+                 "inputs": ["h"], "outputs": ["middle"]},
+                {"id": "consume", "operation": "consume",
+                 "inputs": ["h", "middle"], "outputs": ["y"]},
+            ],
+            "graph_inputs": ["x"],
+            "graph_outputs": ["y"],
+            "initial_placements": {"x": p0.to_dict()},
+        })
+        observed = []
+
+        class Cost:
+            @staticmethod
+            def state_signature(placements, artifacts):
+                return tuple(sorted(placements.items())), tuple(sorted(
+                    (name, id(value)) for name, value in artifacts.items()
+                ))
+
+            def evaluate_fixed_inputs(
+                self, kernel, tensors, inventory, artifacts, selected,
+            ):
+                if kernel.id == "produce":
+                    return (PhysicalKernelCostResult(
+                        True, 1, (("h", p0),), (("h", old_custody),),
+                        retained_input_placements=(("x", p0),),
+                    ),)
+                if kernel.id == "move":
+                    if selected["h"] != p1:
+                        return (PhysicalKernelCostResult(False),)
+                    return (PhysicalKernelCostResult(
+                        True, 1, (("middle", p0),),
+                        retained_input_placements=(("h", p1),),
+                    ),)
+                observed.append(dict(artifacts))
+                return (PhysicalKernelCostResult(
+                    True, 1, (("y", p0),), retained_input_placements=(
+                        ("h", p1), ("middle", p0),
+                    ),
+                ),)
+
+        result = optimize_physical_placements(
+            problem,
+            _StaticDomains({
+                name: (p0, p1) for name in ("x", "h", "middle", "y")
+            }),
+            Cost(),
+        )
+
+        self.assertEqual(result.total_latency_ns, 3)
+        self.assertTrue(observed)
+        self.assertTrue(all("h" not in artifacts for artifacts in observed))
 
     def test_initial_placement_must_belong_to_domain(self):
         p0, p1 = _placement("p0"), _placement("p1")

@@ -214,6 +214,7 @@ class PhysicalOptimizationStats:
     feasible_results: int = 0
     merged_states: int = 0
     peak_labels: int = 0
+    pruned_labels: int = 0
 
 
 @dataclass(frozen=True)
