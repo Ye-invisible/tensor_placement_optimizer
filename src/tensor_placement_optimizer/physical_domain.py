@@ -81,16 +81,39 @@ class EnumeratedPhysicalPlacementDomainProvider:
         hardware.validate()
         self.hardware = hardware
         self._cache: dict[str, tuple[PhysicalPlacementFacts, ...]] = {}
+        self._facts_by_placement: dict[str, dict[Placement, PhysicalPlacementFacts]] = {}
 
     def facts_for(self, tensor: TensorSpec) -> tuple[PhysicalPlacementFacts, ...]:
         cached = self._cache.get(tensor.id)
         if cached is None:
             cached = enumerate_tensor_placements(tensor, self.hardware)
             self._cache[tensor.id] = cached
+            self._facts_by_placement[tensor.id] = {
+                fact.placement: fact for fact in cached
+            }
         return cached
 
     def placements_for(self, tensor: TensorSpec) -> tuple[Placement, ...]:
         return tuple(fact.placement for fact in self.facts_for(tensor))
+
+    def validate_live_state(
+        self,
+        tensors: dict[str, TensorSpec],
+        placements: dict[str, Placement],
+    ) -> bool:
+        """Check aggregate per-domain resident bytes after liveness pruning."""
+        usage = {domain.id: 0 for domain in self.hardware.storage_domains}
+        for tensor_id, placement in placements.items():
+            self.facts_for(tensors[tensor_id])
+            fact = self._facts_by_placement[tensor_id].get(placement)
+            if fact is None:
+                return False
+            usage[fact.storage_domain] += fact.local_bytes
+        return all(
+            domain.capacity_bytes is None
+            or usage[domain.id] <= domain.capacity_bytes
+            for domain in self.hardware.storage_domains
+        )
 
 
 def enumerate_tensor_placements(

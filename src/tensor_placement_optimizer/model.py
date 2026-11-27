@@ -215,6 +215,8 @@ class PhysicalOptimizationStats:
     merged_states: int = 0
     peak_labels: int = 0
     pruned_labels: int = 0
+    bound_pruned_labels: int = 0
+    constraint_pruned_labels: int = 0
 
 
 @dataclass(frozen=True)

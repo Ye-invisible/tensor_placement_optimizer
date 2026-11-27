@@ -104,6 +104,15 @@ Setting `--beam-width K` retains only the current Top-K states at each kernel
 boundary. This controls state growth but is approximate and does not carry the
 global-optimality guarantee.
 
+Before the main search, the PT2 mimic runner executes a beam-1 complete
+baseline. Its latency is a valid upper bound: because transition latencies are
+non-negative, any partial path whose cumulative latency strictly exceeds that
+bound is safely pruned. After each transition the DP first removes dead
+tensors, checks aggregate storage-domain capacity, rejects frozen graph outputs
+that cannot satisfy their required placements, and only then merges equivalent
+states. These prunings also apply to exact mode without weakening its
+global-optimality guarantee.
+
 ## Development
 
 ```bash

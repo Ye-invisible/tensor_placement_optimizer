@@ -45,12 +45,19 @@ def main() -> None:
     placement_domains = {
         tensor.id: domains.placements_for(tensor) for tensor in problem.tensors
     }
+    baseline_model = MimicPlacedBlockCostModel(placement_domains, seed=args.seed)
+    baseline = optimize_physical_placements(
+        problem, domains, baseline_model, max_labels_per_stage=1
+    )
     model = MimicPlacedBlockCostModel(placement_domains, seed=args.seed)
     result = optimize_physical_placements(
-        problem, domains, model, max_labels_per_stage=args.beam_width
+        problem, domains, model,
+        max_labels_per_stage=args.beam_width,
+        upper_bound_ns=baseline.total_latency_ns,
     )
     best = {
         "optimality": "global" if args.beam_width is None else "approximate",
+        "baseline_upper_bound_ns": baseline.total_latency_ns,
         "total_latency_ns": result.total_latency_ns,
         "final_placements": {
             name: placement.to_dict() for name, placement in result.final_placements
@@ -75,6 +82,7 @@ def main() -> None:
         "kernels": [kernel.id for kernel in problem.kernels],
         "best": best,
         "query_count": len(model.records),
+        "pruning_stats": result.stats.__dict__,
     }
     if args.output_mode == "all":
         report["all_cases"] = model.records_as_dicts()

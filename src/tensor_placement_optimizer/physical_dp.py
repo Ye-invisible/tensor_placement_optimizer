@@ -48,12 +48,16 @@ def optimize_physical_placements(
     cost_model: PhysicalKernelCostModel,
     *,
     max_labels_per_stage: int | None = None,
+    upper_bound_ns: int | None = None,
 ) -> PhysicalOptimizationResult:
     """Exact layered DP over per-tensor physical input placement domains."""
     if (max_labels_per_stage is not None
             and (type(max_labels_per_stage) is not int
                  or max_labels_per_stage <= 0)):
         raise ValueError("max_labels_per_stage must be a positive integer")
+    if (upper_bound_ns is not None
+            and (type(upper_bound_ns) is not int or upper_bound_ns < 0)):
+        raise ValueError("upper_bound_ns must be a nonnegative integer")
     tensors = problem.tensors_by_id
     _validate_problem(problem)
     domain_cache = {
@@ -72,8 +76,11 @@ def optimize_physical_placements(
     initial_label = _Label(0, initial, ())
     labels = {_state_key(cost_model, initial, ()): initial_label}
     last_use = _last_use(problem)
+    last_consumer = _last_consumer(problem)
+    required_outputs = dict(problem.required_output_placements)
     input_combinations = cost_queries = infeasible = feasible = merged = pruned = 0
     peak_labels = 1
+    bound_pruned = constraint_pruned = 0
     diagnostics = []
 
     for index, kernel in enumerate(problem.kernels):
@@ -167,6 +174,16 @@ def optimize_physical_placements(
                         if tensor_id in updated
                     ))
                     state = _state(updated)
+                    validate_domain_state = getattr(
+                        domains, "validate_live_state", None
+                    )
+                    if (validate_domain_state is not None
+                            and not validate_domain_state(tensors, updated)):
+                        infeasible += 1
+                        diagnostics.append(
+                            f"{kernel.id}: resulting placement exceeds capacity"
+                        )
+                        continue
                     validate_state = getattr(cost_model, "validate_live_state", None)
                     if (validate_state is not None
                             and not validate_state(
@@ -176,6 +193,14 @@ def optimize_physical_placements(
                         diagnostics.append(
                             f"{kernel.id}: resulting physical state is infeasible"
                         )
+                        continue
+                    if _violates_frozen_required_output(
+                        required=required_outputs,
+                        placements=updated,
+                        last_consumer=last_consumer,
+                        kernel_index=index,
+                    ):
+                        constraint_pruned += 1
                         continue
                     decision = PhysicalKernelDecision(
                         kernel.id,
@@ -193,6 +218,10 @@ def optimize_physical_placements(
                         label.decisions + (decision,),
                         updated_artifacts,
                     )
+                    if (upper_bound_ns is not None
+                            and candidate.latency_ns > upper_bound_ns):
+                        bound_pruned += 1
+                        continue
                     key = _state_key(cost_model, state, updated_artifacts)
                     previous = next_labels.get(key)
                     if previous is not None:
@@ -212,11 +241,10 @@ def optimize_physical_placements(
         labels = next_labels
         peak_labels = max(peak_labels, len(labels))
 
-    required = dict(problem.required_output_placements)
     eligible = tuple(
         label for label in labels.values()
         if all(dict(label.state).get(name) == placement
-               for name, placement in required.items())
+               for name, placement in required_outputs.items())
     )
     if not eligible:
         raise ValueError("no final state satisfies required output placements")
@@ -230,7 +258,7 @@ def optimize_physical_placements(
         winner.decisions,
         PhysicalOptimizationStats(
             input_combinations, cost_queries, infeasible, feasible, merged,
-            peak_labels, pruned,
+            peak_labels, pruned, bound_pruned, constraint_pruned,
         ),
         tuple(dict.fromkeys(diagnostics)),
     )
@@ -257,6 +285,25 @@ def _last_use(problem: OptimizationProblem) -> dict[str, int]:
         for tensor_id in kernel.inputs:
             result[tensor_id] = index
     return result
+
+
+def _last_consumer(problem: OptimizationProblem) -> dict[str, int]:
+    result = {}
+    for index, kernel in enumerate(problem.kernels):
+        for tensor_id in kernel.inputs:
+            result[tensor_id] = index
+    return result
+
+
+def _violates_frozen_required_output(
+    *, required, placements, last_consumer, kernel_index,
+) -> bool:
+    return any(
+        tensor_id in placements
+        and last_consumer.get(tensor_id, -1) <= kernel_index
+        and placements[tensor_id] != placement
+        for tensor_id, placement in required.items()
+    )
 
 
 def _validate_problem(problem: OptimizationProblem) -> None:

@@ -3,12 +3,36 @@ from math import prod
 
 from tensor_placement_optimizer.model import TensorSpec, thaw
 from tensor_placement_optimizer.physical_domain import (
-    HardwarePlacementDomain, PhysicalAxisSpec, StorageDomainSpec,
+    EnumeratedPhysicalPlacementDomainProvider, HardwarePlacementDomain,
+    PhysicalAxisSpec, StorageDomainSpec,
     enumerate_tensor_placements, row_col_reference_domain,
 )
 
 
 class PhysicalPlacementDomainTests(unittest.TestCase):
+    def test_live_state_capacity_counts_residents_jointly(self):
+        hardware = HardwarePlacementDomain(
+            "tiny", (),
+            (StorageDomainSpec(
+                "tiny-rsram", "rsram", "core0", (),
+                ("row_major",), 16,
+            ),),
+        )
+        tensors = {
+            name: TensorSpec(name, (("M", 6),), "bf16")
+            for name in ("a", "b")
+        }
+        domains = EnumeratedPhysicalPlacementDomainProvider(hardware)
+        placements = {
+            name: domains.placements_for(tensor)[0]
+            for name, tensor in tensors.items()
+        }
+
+        self.assertTrue(domains.validate_live_state(
+            tensors, {"a": placements["a"]}
+        ))
+        self.assertFalse(domains.validate_live_state(tensors, placements))
+
     def test_four_tensor_domains_are_enumerated_independently(self):
         tensors = (
             TensorSpec("x", (("M", 32), ("K", 64)), "bf16"),

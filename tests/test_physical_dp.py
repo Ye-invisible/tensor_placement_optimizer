@@ -27,6 +27,84 @@ class _StaticDomains:
 
 
 class PhysicalDpTests(unittest.TestCase):
+    def test_upper_bound_prunes_only_strictly_more_expensive_labels(self):
+        p0, p1 = _placement("p0"), _placement("p1")
+        problem = parse_problem({
+            "schema_version": 1,
+            "tensors": [
+                {"id": "x", "shape": {"M": 1}, "dtype": "bf16"},
+                {"id": "out", "shape": {"M": 1}, "dtype": "bf16"},
+            ],
+            "kernels": [{"id": "k", "operation": "k",
+                         "inputs": ["x"], "outputs": ["out"]}],
+            "graph_inputs": ["x"],
+            "graph_outputs": ["out"],
+            "initial_placements": {"x": p0.to_dict()},
+        })
+
+        class Cost:
+            def evaluate_fixed_inputs(self, *args):
+                return (
+                    PhysicalKernelCostResult(True, 5, (("out", p0),)),
+                    PhysicalKernelCostResult(True, 10, (("out", p1),)),
+                )
+
+        result = optimize_physical_placements(
+            problem,
+            _StaticDomains({"x": (p0,), "out": (p0, p1)}),
+            Cost(),
+            upper_bound_ns=5,
+        )
+
+        self.assertEqual(result.total_latency_ns, 5)
+        self.assertEqual(result.stats.bound_pruned_labels, 1)
+
+    def test_frozen_required_output_is_pruned_before_next_kernel(self):
+        p0, p1 = _placement("p0"), _placement("p1")
+        problem = parse_problem({
+            "schema_version": 1,
+            "tensors": [
+                {"id": name, "shape": {"M": 1}, "dtype": "bf16"}
+                for name in ("x", "z", "y", "out")
+            ],
+            "kernels": [
+                {"id": "produce_y", "operation": "produce",
+                 "inputs": ["x"], "outputs": ["y"]},
+                {"id": "produce_out", "operation": "produce",
+                 "inputs": ["z"], "outputs": ["out"]},
+            ],
+            "graph_inputs": ["x", "z"],
+            "graph_outputs": ["y", "out"],
+            "initial_placements": {"x": p0.to_dict(), "z": p0.to_dict()},
+            "required_output_placements": {"y": p0.to_dict()},
+        })
+        second_queries = []
+
+        class Cost:
+            def evaluate_fixed_inputs(
+                self, kernel, tensors, inventory, artifacts, selected,
+            ):
+                if kernel.id == "produce_y":
+                    return (
+                        PhysicalKernelCostResult(True, 10, (("y", p0),)),
+                        PhysicalKernelCostResult(True, 1, (("y", p1),)),
+                    )
+                second_queries.append(dict(inventory))
+                return (PhysicalKernelCostResult(True, 1, (("out", p0),)),)
+
+        result = optimize_physical_placements(
+            problem,
+            _StaticDomains({
+                "x": (p0,), "z": (p0,), "y": (p0, p1), "out": (p0,),
+            }),
+            Cost(),
+        )
+
+        self.assertEqual(result.total_latency_ns, 11)
+        self.assertEqual(len(second_queries), 1)
+        self.assertEqual(second_queries[0]["y"], p0)
+        self.assertEqual(result.stats.constraint_pruned_labels, 1)
+
     def test_dp_matches_exhaustive_fixed_plan_oracle(self):
         p0, p1 = _placement("p0"), _placement("p1")
         problem = parse_problem({

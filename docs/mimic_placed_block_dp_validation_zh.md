@@ -58,6 +58,12 @@ PYTHONPATH=src .venv-pt2/bin/python examples/run_mimic_dp_proof.py \
 retained 和 output placement 与单步时间。`--output-mode all` 额外记录所有实际评估
 的请求、完整 output placement frontier 和每个结果的时间；真实 block 的文件可能很大。
 
+主搜索前先用 beam-1 生成一条完整可行 baseline，作为 latency 上界。transition cost
+非负，因此累计 latency 严格超过 baseline 的 partial state 可以安全删除。每次状态更新
+按以下顺序处理：删除 dead tensor/custody、检查 storage-domain 聚合容量、提前检查已无
+未来 consumer 的 required output、生成 state signature 并合并。上述剪枝不会削弱
+exact 模式的全局最优保证。
+
 正确性测试对 20 个 seed 分别执行两条独立路径：
 
 1. `optimize_physical_placements` 运行 layered DP；
