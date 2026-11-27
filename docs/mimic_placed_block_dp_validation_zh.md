@@ -65,6 +65,8 @@ retained 和 output placement 与单步时间。`--output-mode all` 额外记录
 按以下顺序处理：删除 dead tensor/custody、检查 storage-domain 聚合容量、提前检查已无
 未来 consumer 的 required output、生成 state signature 并合并。上述剪枝不会削弱
 exact 模式的全局最优保证。
+已知完整可行方案的 latency 可以用 `--upper-bound-ns N` 直接传入，此时跳过 beam-1；
+调用方必须保证该上界来自相同 PT2、硬件、seed/provider 配置下的真实可行方案。
 
 正确性测试对 20 个 seed 分别执行两条独立路径：
 

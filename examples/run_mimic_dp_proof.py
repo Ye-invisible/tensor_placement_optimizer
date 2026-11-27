@@ -21,10 +21,13 @@ def main() -> None:
     parser.add_argument("--xpu-root", type=Path, default=Path("third_party/xpu-simulator"))
     parser.add_argument("--hardware", default="A4E")
     parser.add_argument("--beam-width", type=int)
+    parser.add_argument("--upper-bound-ns", type=int)
     parser.add_argument("--output-mode", choices=("best", "all"), default="best")
     args = parser.parse_args()
     if args.beam_width is not None and args.beam_width <= 0:
         parser.error("--beam-width must be a positive integer")
+    if args.upper_bound_ns is not None and args.upper_bound_ns < 0:
+        parser.error("--upper-bound-ns must be a nonnegative integer")
 
     source = args.source.resolve()
     if source.suffix != ".pt2":
@@ -45,19 +48,25 @@ def main() -> None:
     placement_domains = {
         tensor.id: domains.placements_for(tensor) for tensor in problem.tensors
     }
-    baseline_model = MimicPlacedBlockCostModel(placement_domains, seed=args.seed)
-    baseline = optimize_physical_placements(
-        problem, domains, baseline_model, max_labels_per_stage=1
-    )
+    if args.upper_bound_ns is None:
+        baseline_model = MimicPlacedBlockCostModel(placement_domains, seed=args.seed)
+        upper_bound_ns = optimize_physical_placements(
+            problem, domains, baseline_model, max_labels_per_stage=1
+        ).total_latency_ns
+        upper_bound_source = "beam-1"
+    else:
+        upper_bound_ns = args.upper_bound_ns
+        upper_bound_source = "provided"
     model = MimicPlacedBlockCostModel(placement_domains, seed=args.seed)
     result = optimize_physical_placements(
         problem, domains, model,
         max_labels_per_stage=args.beam_width,
-        upper_bound_ns=baseline.total_latency_ns,
+        upper_bound_ns=upper_bound_ns,
     )
     best = {
         "optimality": "global" if args.beam_width is None else "approximate",
-        "baseline_upper_bound_ns": baseline.total_latency_ns,
+        "baseline_upper_bound_ns": upper_bound_ns,
+        "upper_bound_source": upper_bound_source,
         "total_latency_ns": result.total_latency_ns,
         "final_placements": {
             name: placement.to_dict() for name, placement in result.final_placements
