@@ -162,3 +162,19 @@ For each DP transition the adapter:
    evidence digest.
 
 The DP never imports XPU compiler or scheduler types.
+
+## Public XPU integration draft
+
+The installed-package public API migration is proposed in
+[`docs/public_xpu_integration_plan_zh.md`](docs/public_xpu_integration_plan_zh.md).
+This draft adds a single public API loader and a real, bounded handoff probe:
+
+```bash
+# Install the separately built XPU wheel into this Python environment first.
+PYTHONPATH=src python examples/run_public_xpu_handoff.py --hardware A4E --output /tmp/public-xpu-handoff.json
+```
+
+The probe uses the installed package and does not modify or initialize the
+vendored simulator. It does not migrate the existing optimizer CLI or claim
+complete physical-DP integration. A4S currently reports an external-inventory
+alignment gap; see the plan and preserved result summary.

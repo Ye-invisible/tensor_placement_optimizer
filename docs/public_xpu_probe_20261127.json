@@ -1,0 +1,43 @@
+{
+  "optimizer_base": "94f66e2c76c4db3fc41bf9a59db64505d56e3478",
+  "xpu_source": "2acb5296aa119bfb952b4a4497fa89e8950f4405",
+  "candidate_snapshot": "1d3b018ca75e04c0dab6aa33e34219f50426323c",
+  "public_client_tests": {
+    "passed": 6,
+    "pytest_seconds": 0.03
+  },
+  "existing_framework_tests": {
+    "passed": 21,
+    "failed": 1,
+    "failure": "Request test compares /tmp literal with Path.resolve output /private/tmp on macOS; original failure retained, not changed.",
+    "follow_up": {
+      "changed": "Expected request path also resolved; no production parser change",
+      "original_failed_test_passed": true,
+      "pytest_seconds": 0.02
+    }
+  },
+  "runtime": {
+    "a4e": {
+      "status": "completed",
+      "exit_code": 0,
+      "controller_seconds": 4.269724083133042,
+      "engine_version": "2.7.0",
+      "hardware": "A4E",
+      "workload": {
+        "projection": "BF16 [2,32] @ [32,64]",
+        "activation": "SiLU [2,64]"
+      },
+      "resident_serial_ns": 306.25,
+      "dram_serial_ns": 540.625,
+      "branch_replay_equal": true,
+      "all_side_inventory_preserved": true
+    },
+    "a4s": {
+      "status": "failed",
+      "exit_code": 1,
+      "controller_seconds": 3.513980958610773,
+      "error": "UnsupportedPlacementContract: supplied source allocation128B/alignment=None, required128B/alignment64 at root a/cluster_r0c0/dram"
+    }
+  },
+  "scope": "Public API loader/probe only; production DP/CLI adapter migration not claimed; no vendor or XPU production modifications."
+}
