@@ -48,57 +48,56 @@ A schema-v2 request for the pinned Dense-FFN PT2 fixture is available at
 
 ## Input
 
-The current schema-v1 examples use a handwritten graph for framework and
-adapter tests. The planned production schema-v2 input references a saved
-`torch.export` PT2 program and concrete input shapes; the XPU frontend will
-reuse XPU's existing importer and privately retain the resulting semantic and
-source facts. See
-[`docs/tensor_axis_placement_dp.md`](docs/tensor_axis_placement_dp.md).
+The optimizer workload is a saved `torch.export` PT2 program. Tensor, kernel,
+block, graph-input, and graph-output semantics are imported from PT2; users do
+not describe the computation graph in YAML. Schema-v1 handwritten graphs remain
+only as small framework and adapter test fixtures.
 
-The public YAML deliberately contains no XPU axes or internal recipe classes:
+The mimic provider temporarily replaces XPU costing without replacing PT2
+intake. It uses the existing PT2 importer and kernel partitioner, then answers
+the same placed-block cost queries expected from XPU:
 
-```yaml
-schema_version: 1
-tensors:
-  - id: x
-    shape: {M: 128, K: 4096}
-    dtype: bf16
-    role: input
-kernels:
-  - id: projection
-    operation: matmul
-    inputs: [x]
-    outputs: [hidden]
-graph_inputs: [x]
-graph_outputs: [hidden]
-initial_placements:
-  x:
-    backend: xpu
-    kind: tensor
-    attributes:
-      memory: {tier: dram, owner: global}
-      sharding:
-        rank_placement: [null, null]
-        core_placement: [null, null]
-        partial_state: null
-      local_format: {kind: row_major, parameters: {}}
-
-required_output_placements:
-  hidden:
-    backend: xpu
-    kind: tensor
-    attributes:
-      memory: {tier: dram, owner: global}
-      sharding:
-        rank_placement: [null, null]
-        core_placement: [null, null]
-        partial_state: null
-      local_format: {kind: row_major, parameters: {}}
+```bash
+PYTHONPATH=src .venv-pt2/bin/python examples/run_mimic_dp_proof.py \
+  path/to/exported_program.pt2 \
+  --seed 42 \
+  --record /tmp/mimic_dp_record.json
 ```
 
-`operation` and kernel `attributes` are passed to the backend. A production
-XPU input will identify an existing PT2/source operation or provide enough
-semantic information for the adapter to construct a `SemanticProgram`.
+Static user-input shapes are read from PT2 graph metadata. Hardware, runtime
+inventory, required output placement, and search policy remain external runtime
+configuration because they are not properties of the exported model.
+
+## Exact DP Correctness
+
+After kernel `i`, a state contains every still-live tensor's physical placement
+and backend custody-equivalence key. Let `V_i(s)` be the minimum cumulative
+latency of reaching state `s` after the first `i` kernels. For every feasible
+placed-block result `r` produced by action `a`, the recurrence is:
+
+```text
+V_0(initial_state) = 0
+
+V_(i+1)(s') = min [ V_i(s) + cost_i(s, a, r) ]
+                 over all T_i(s, a, r) = s'
+```
+
+Only the cheapest label for the same complete state is retained. This is exact
+when future feasibility and cost depend only on that state, the backend state
+signature distinguishes all future-relevant custody, transition costs are
+non-negative, and `max_labels_per_stage` is unset. A cheaper prefix to the same
+state can always replace a more expensive prefix without changing any legal
+suffix, which gives the required optimal substructure.
+
+The mimic validation independently enumerates every fixed input/output
+placement path for 20 deterministic seeds and requires the DP result to equal
+the exhaustive global minimum. Custody invalidation, retained placement,
+multi-input Cartesian domains, output-frontier merging, and locally slower but
+globally better paths have focused regression tests.
+
+Setting `--beam-width K` retains only the current Top-K states at each kernel
+boundary. This controls state growth but is approximate and does not carry the
+global-optimality guarantee.
 
 ## Development
 
