@@ -89,7 +89,7 @@ def _remove_partition_passthrough_outputs(problem: OptimizationProblem):
     return OptimizationProblem(
         problem.tensors, tuple(kernels), problem.graph_inputs,
         problem.graph_outputs, problem.initial_placements,
-        problem.required_output_placements,
+        (),
     )
 
 
