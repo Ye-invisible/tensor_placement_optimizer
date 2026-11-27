@@ -179,9 +179,9 @@ class MimicPlacedBlockSession:
             custody = source[name].custody if placement == source[name].placement else None
             retained[name] = RetainedValue(placement, custody)
         outputs = {
-            name: ProducedValue(placement, MimicCustodyHandle(hashlib.sha256(
-                result_key + b"custody:" + name.encode()
-            ).hexdigest()))
+            name: ProducedValue(placement, MimicCustodyHandle(str(
+                _number(result_key, b"custody-class:" + name.encode()) % 2
+            )))
             for name, placement in zip(kernel.outputs, output_placements, strict=True)
         }
         return PlacedBlockCostResult(

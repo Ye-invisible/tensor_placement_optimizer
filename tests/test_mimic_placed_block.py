@@ -67,6 +67,10 @@ def test_same_request_replays_identically_and_records_custody():
         isinstance(handle, MimicCustodyHandle)
         for result in first for _name, handle in result.retained_artifacts
     )
+    assert {
+        handle.cache_key
+        for result in first for _name, handle in result.retained_artifacts
+    } <= {"0", "1"}
     record = model.records_as_dicts()[0]
     assert record["kernel_id"] == "k0"
     assert record["results"]

@@ -36,6 +36,8 @@ results = session.evaluate(
 
 模拟值由 `seed + 完整请求` 的 SHA-256 派生，不使用随调用顺序变化的随机数状态。
 因此 DP 枚举顺序、缓存或剪枝不会改变同一个请求的 cost，记录文件也可以稳定重放。
+Mimic output custody 使用确定性随机的 `"0"` / `"1"` 两个等价类；evidence digest
+仍按完整请求和结果生成。这样可以压测 custody 影响 cost，同时允许等价 DP state 合并。
 
 Optimizer 的 workload 必须是 PT2。block、kernel、tensor、graph input/output 均由
 现有 PT2 importer 和 kernel partitioner 提取，不接受用户手写的 YAML 计算图。mimic
