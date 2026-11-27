@@ -37,14 +37,21 @@ results = session.evaluate(
 模拟值由 `seed + 完整请求` 的 SHA-256 派生，不使用随调用顺序变化的随机数状态。
 因此 DP 枚举顺序、缓存或剪枝不会改变同一个请求的 cost，记录文件也可以稳定重放。
 
+Optimizer 的 workload 必须是 PT2。block、kernel、tensor、graph input/output 均由
+现有 PT2 importer 和 kernel partitioner 提取，不接受用户手写的 YAML 计算图。mimic
+只替代 XPU placed-block cost provider，不参与定义或改写计算图。
+
 运行并记录一次搜索：
 
 ```bash
-PYTHONPATH=src python3 examples/run_mimic_dp_proof.py \
-  examples/mimic_two_kernel.yaml \
+PYTHONPATH=src .venv-pt2/bin/python examples/run_mimic_dp_proof.py \
+  path/to/exported_program.pt2 \
   --seed 42 \
   --record /tmp/mimic_dp_record.json
 ```
+
+默认运行 exact DP。较大的 PT2 可以显式添加 `--beam-width N` 控制每个 kernel
+边界保留的 Top-K state；此时结果是近似搜索，不再声明全局最优。
 
 正确性测试对 20 个 seed 分别执行两条独立路径：
 
