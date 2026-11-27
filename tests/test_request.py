@@ -20,7 +20,7 @@ class OptimizationRequestTests(unittest.TestCase):
 
         self.assertEqual(request.workload.model_id, "dense_ffn")
         self.assertEqual(request.workload.input_shapes, ())
-        self.assertEqual(request.workload.path, Path("/tmp/request/dense_ffn.pt2"))
+        self.assertEqual(request.workload.path, Path("/tmp/request/dense_ffn.pt2").resolve())
         self.assertEqual(request.search.mode, "auto")
 
     def test_user_cannot_supply_a_placement_catalog(self):
