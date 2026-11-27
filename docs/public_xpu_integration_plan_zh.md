@@ -1,5 +1,7 @@
 # 与当前 XPU 公共接口的协作接入方案
 
+2026-11-27更新：XPU侧已在2.7开发提交 `7bd5d3ea7` 补齐实际 `base_alignment_bytes`、custody不可升级验证、完整 `session.request_signature` 成本身份、原准备/排程缓存复用及实际 `metrics.timing_summary` 来源/回退。新本地候选 `0441abfe55bc` 已包外两卡冷热验收，尚未发布。A4E片上/DRAM串行306.25/540.625ns，A4S255/352.5ns，两卡热准备/排程均5/5命中。下方首批A4S拒绝属于旧1d3b候选历史，不作为新接口当前失败。示例现在明确64B来源并支持`--cache-directory`；不改现有默认optimizer CLI/DP，完整迁移仍按后续批次。二维矩阵自动SUMMA仍明确unsupported。
+
 审阅基线：optimizer `94f66e2c76c4db3fc41bf9a59db64505d56e3478`；XPU 开发来源 `2acb5296a`，实际安装验证为其本地 2.7.0 候选。本文及配套 client/example 是第一批草稿，不代表现有 optimizer CLI 已完成迁移，也不更新 vendored simulator。
 
 ## 交互边界

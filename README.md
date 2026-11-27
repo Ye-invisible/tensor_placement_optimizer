@@ -171,5 +171,9 @@ PYTHONPATH=src python examples/run_public_xpu_handoff.py --hardware A4E --output
 
 The probe uses the installed package and does not modify or initialize the
 vendored simulator. It does not migrate the existing optimizer CLI or claim
-complete physical-DP integration. A4S currently reports an external-inventory
-alignment gap; see the plan and preserved result summary.
+complete physical-DP integration. It now requires the XPU 2.7 support from source
+`7bd5d3ea7` (local candidate `0441abfe55bc`, not published yet). The example
+declares actual 64B-aligned sources and supports `--cache-directory`. Both A4E
+and A4S pass on that candidate; the earlier A4S alignment failure is preserved
+as historical evidence in the plan. Results include actual timing sources,
+fallback reasons and shared preparation/template reuse receipts.

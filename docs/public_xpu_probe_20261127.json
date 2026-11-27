@@ -39,5 +39,53 @@
       "error": "UnsupportedPlacementContract: supplied source allocation128B/alignment=None, required128B/alignment64 at root a/cluster_r0c0/dram"
     }
   },
-  "scope": "Public API loader/probe only; production DP/CLI adapter migration not claimed; no vendor or XPU production modifications."
+  "scope": "Public API loader/probe only; production DP/CLI adapter migration not claimed; no vendor or XPU production modifications.",
+  "xpu_27_support": {
+    "source": "7bd5d3ea735d047552cf3c05178b59e871002320",
+    "snapshot": "0441abfe55bc553b212909f616d75ce566e02d86",
+    "installed_two_card_cold_hot": [
+      {
+        "hardware": "A4E",
+        "resident_serial_ns": 306.25,
+        "dram_serial_ns": 540.625,
+        "branch_replay_equal": true,
+        "hot_preparation_hits": 5,
+        "hot_schedule_hits": 5,
+        "accepted_calls": 5,
+        "all_cost_and_state_digests_equal": true
+      },
+      {
+        "hardware": "A4S",
+        "resident_serial_ns": 255.0,
+        "dram_serial_ns": 352.5,
+        "branch_replay_equal": true,
+        "hot_preparation_hits": 5,
+        "hot_schedule_hits": 5,
+        "accepted_calls": 5,
+        "all_cost_and_state_digests_equal": true
+      }
+    ],
+    "updated_external_example": [
+      {
+        "hardware": "A4E",
+        "engine_version": "2.7.0",
+        "resident_serial_ns": 306.25,
+        "dram_serial_ns": 540.625,
+        "branch_replay_equal": true,
+        "projection_request_signature": "a722a18a76643efb7af538e3b751bd2d36bc2d0b7a77fa9b9dca8f5df56243aa",
+        "cost_cache_identity": "b35a724a493a2ae1cf984c85a6bcb140c2a69bbdd0682ad2f4ad92ae840bb87a"
+      },
+      {
+        "hardware": "A4S",
+        "engine_version": "2.7.0",
+        "resident_serial_ns": 255.0,
+        "dram_serial_ns": 352.5,
+        "branch_replay_equal": true,
+        "projection_request_signature": "012df824f5eb568648c315325bcb93e3fdda837d2b5be0af5cdd495a4e5c87cd",
+        "cost_cache_identity": "6ede010d53436c7b58a1904111e5f0952541956bcfac4794f2f63a001298e948"
+      }
+    ],
+    "client_tests_passed": 6,
+    "published": false
+  }
 }
