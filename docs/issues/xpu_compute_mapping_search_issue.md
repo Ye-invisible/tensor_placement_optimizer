@@ -34,9 +34,9 @@ Placed-block 保持当前 boundary contract：
 4. 使用现有 scheduler 对完整 mapping 计价。
 
 显式 requested outputs 模式返回满足该固定 output state 的最低 makespan 结果。
-requested_outputs 为空时，保持现有接口语义，只返回一个最低成本的自然完整 output
-state，不扩展为 output frontier。结果在 metrics 中记录选中的 mapping geometry、
-implementation recipe 和 collective strategy。
+requested_outputs 为空时，返回所有不同自然 output/inventory states 的最低成本
+frontier。每个结果在 metrics 中记录选中的 mapping geometry、implementation recipe 和
+collective strategy。
 
 ### Placement 的三种角色
 
@@ -230,7 +230,10 @@ metrics 继续复用 placed-block 当前 owner。
                 geometry, implementation, input_states, natural_outputs
             ))
 
-    return minimum_makespan_result(evaluations)
+    return min_cost_frontier_by_state(
+        evaluations,
+        key=(output_placements, next_inventory_state_signature),
+    )
 
 ## API 输出建议
 
@@ -261,14 +264,16 @@ PlacedBlockSession.evaluate 的参数保持不变：
 2. requested_inputs 是 boundary delivery 的固定结果，也是 compute-search 的固定输入
    physical placements。
 3. requested_outputs 非空时，每个返回结果必须精确满足这些 output placements。
-4. requested_outputs 为空时，保持现有行为，返回所有成功 compute candidates 中
-   makespan 最低的一个自然完整 output state。
-5. retained_inputs 和 next_inventory 必须来自 winner 的真实 terminal custody。
-6. latency_ns 是 boundary delivery、mapping 内置 communication、compute 和 terminal
+4. requested_outputs 为空时，返回按 output placements 和 next_inventory state signature
+   区分的自然状态 frontier。
+5. 对同一个可观察 output/inventory state，只保留 makespan 最低的 compute candidate。
+6. retained_inputs 和 next_inventory 必须来自对应 frontier winner 的真实 terminal
+   custody。
+7. latency_ns 是 boundary delivery、mapping 内置 communication、compute 和 terminal
    publication 的联合 makespan。
 
-返回类型保持 tuple 以兼容现有接口。首版 compute search 对一次 evaluate 返回一个最低
-成本结果。
+返回类型保持 tuple。显式 requested outputs 通常返回一个最低成本结果；自然 output
+模式可返回多个不同状态。
 
 ### 错误语义
 
@@ -308,6 +313,8 @@ Preparation cache、schedule cache、evidence digest 和 metrics 必须包含该
 7. 现有 core0 Matrix、多核 pointwise、inventory handoff 和 capacity tests 保持通过。
 8. 至少提供一个 shape，使 all-core candidate 的 makespan 低于 core0。A4E
    M512/K128/N128 gather_full_k 是已验证例子。
+9. requested_outputs 为空时，至少覆盖两个不同自然 output placement 的 frontier 测试，
+   并验证同一 output/inventory state 只保留最低 makespan candidate。
 
 ## 非目标
 
