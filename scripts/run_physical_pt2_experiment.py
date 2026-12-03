@@ -21,6 +21,15 @@ class FilteredDomains:
             if thaw(placement.attributes)["storage_domain"] in self.allowed
         )
 
+    def placement_fact(self, tensor, placement):
+        return self.source.placement_fact(tensor, placement)
+
+    def capacity_by_domain(self):
+        return self.source.capacity_by_domain()
+
+    def usage_by_domain(self, tensors, placements):
+        return self.source.usage_by_domain(tensors, placements)
+
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
@@ -58,8 +67,7 @@ def main(argv=None):
     domains = FilteredDomains(all_domains, allowed)
     # The cost adapter must enumerate the same output domain seen by the DP.
     cost_model = cost_model.for_placement_domains(domains)
-    result = optimize_physical_placements(problem, domains, cost_model)
-    payload = {
+    common = {
         "schema_version": 1,
         "source": str(source),
         "hardware": args.hardware,
@@ -69,6 +77,27 @@ def main(argv=None):
             tensor.id: len(domains.placements_for(tensor))
             for tensor in problem.tensors
         },
+    }
+    try:
+        result = optimize_physical_placements(problem, domains, cost_model)
+    except Exception as exc:
+        payload = {
+            **common,
+            "status": "failed",
+            "error_type": type(exc).__name__,
+            "error": str(exc),
+            "backend_stats": getattr(cost_model, "statistics", {}),
+        }
+        if args.output:
+            Path(args.output).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.output).write_text(
+                json.dumps(payload, indent=2) + "\n", encoding="utf-8"
+            )
+        raise
+    payload = {
+        **common,
+        "status": "ok",
+        "backend_stats": getattr(cost_model, "statistics", {}),
         "total_latency_ns": result.total_latency_ns,
         "stats": result.stats.__dict__,
         "decisions": [

@@ -1,5 +1,8 @@
 # PT2 Physical Placement DP 实验设计
 
+> 本文记录 XPU 2.6.6 私有 adapter 的历史实验。2.7.0 公共 placed-block API
+> 的当前结果与能力边界见 `xpu_2_7_migration_zh.md`，本文数值不可直接沿用。
+
 ## 目标
 
 验证以下闭环：

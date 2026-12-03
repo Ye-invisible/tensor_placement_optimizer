@@ -11,8 +11,8 @@ from .search_space import XpuAxisPlacementSearchSpace
 from ...model import InputPreparationCost
 
 
-XPU_REVISION = "2a6d3a74a5390e781f654863e31f72f57cb5917a"
-XPU_ADAPTER_VERSION = "xpu-cost-model/3"
+XPU_REVISION = "d7e7c796ff6bffb066a7c502289155a20b6ca68f"
+XPU_ADAPTER_VERSION = "xpu-placed-block/1"
 
 
 @dataclass(frozen=True)
@@ -20,6 +20,7 @@ class XpuBackendConfig:
     source_root: Path
     hardware_id: str
     scheduler: str = "greedy"
+    base_alignment_bytes: int = 64
 
     def validate(self) -> None:
         import subprocess
@@ -50,10 +51,15 @@ class XpuBackendConfig:
                 "pinned XPU source has tracked worktree changes; adapter requires "
                 "an unmodified checkout"
             )
-        if self.hardware_id != "A4E":
-            raise ValueError("the validated XPU cost model currently supports A4E only")
+        if self.hardware_id not in {"A4E", "A4S"}:
+            raise ValueError(
+                "the validated XPU cost model supports A4E and A4S only"
+            )
         if self.scheduler != "greedy":
             raise ValueError(f"unsupported XPU scheduler {self.scheduler!r}")
+        if (type(self.base_alignment_bytes) is not int
+                or self.base_alignment_bytes <= 0):
+            raise ValueError("XPU source alignment must be a positive integer")
 
 
 class XpuCostModel:
@@ -89,7 +95,7 @@ class XpuCostModel:
 
     @property
     def identity(self) -> str:
-        return f"xpu-2.6.6-{XPU_REVISION[:12]}-{XPU_ADAPTER_VERSION.rsplit('/', 1)[-1]}"
+        return f"xpu-2.7.0-{XPU_REVISION[:12]}-{XPU_ADAPTER_VERSION.rsplit('/', 1)[-1]}"
 
     def prepare_inputs(
         self, kernel, tensors, input_placements, input_artifacts,

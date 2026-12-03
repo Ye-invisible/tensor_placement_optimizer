@@ -23,8 +23,8 @@ The focused PyTorch block suite and measurement matrix are documented in
 [`docs/pytorch_block_experiments_zh.md`](docs/pytorch_block_experiments_zh.md).
 The exact integration contract for the current unmodified XPU is documented in
 [`docs/current_xpu_integration.md`](docs/current_xpu_integration.md).
-The physical-DP adapter implemented against the current XPU is documented in
-[`docs/xpu_physical_adapter_zh.md`](docs/xpu_physical_adapter_zh.md).
+The XPU 2.7 placed-block provider used by the physical DP is documented in
+[`docs/xpu_placed_block_provider_zh.md`](docs/xpu_placed_block_provider_zh.md).
 The reproducible PT2 physical-DP experiments are documented in
 [`docs/physical_pt2_experiments_zh.md`](docs/physical_pt2_experiments_zh.md).
 The pinned, read-only XPU integration boundary is specified in
@@ -34,6 +34,9 @@ specified in
 [`docs/physical_compute_search_order.md`](docs/physical_compute_search_order.md).
 A schema-v2 request for the pinned Dense-FFN PT2 fixture is available at
 [`examples/xpu_dense_ffn_request.yaml`](examples/xpu_dense_ffn_request.yaml).
+The real TileLang projection/RMSNorm/projection intake and its measured
+placement baseline are documented in
+[`docs/tilelang_projection_norm_projection_zh.md`](docs/tilelang_projection_norm_projection_zh.md).
 
 ## Ownership Boundary
 
@@ -43,8 +46,10 @@ A schema-v2 request for the pinned Dense-FFN PT2 fixture is available at
   reverse input-placement candidates. It is independent from the cost model.
 - A cost model owns device-specific feasibility and the best kernel time under
   fixed input and requested output placements.
-- XPU is one cost model. The pinned XPU 2.6.6 source is in
-  `third_party/xpu-simulator` at commit `2a6d3a74` (2026-11-19 18:41:43 +08:00).
+- XPU is one cost model. The pinned XPU 2.7.0 source is in
+  `third_party/xpu-simulator` at the unmodified `v2.7.0` commit
+  `d7e7c796ff6b`. The migration boundary is documented in
+  [`docs/xpu_2_7_migration_zh.md`](docs/xpu_2_7_migration_zh.md).
 
 ## Input
 
@@ -158,7 +163,7 @@ tensor linear axis; their ordered coordinates use an explicit linearization.
 translates them to every compatible XPU mapping family, and returns the lowest
 scheduled cost. XPU recipes do not define the outer DP search space.
 
-## XPU Adapter Contract
+## XPU Placed-Block Provider Contract
 
 For each DP transition the adapter:
 

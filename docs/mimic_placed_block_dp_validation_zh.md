@@ -83,3 +83,34 @@ PYTHONPATH=src python3 -m pytest -q tests/test_mimic_placed_block.py
 `max_labels_per_stage` 近似剪枝时，DP 对生成的有限 placement 图得到全局最优解。
 它不证明真实 XPU cost 或 placement contract 本身正确；接入真实 API 后应保留同样的
 record/replay 和小规模穷举对照。
+
+## 论文证据矩阵
+
+`scripts/run_mimic_evidence.py` 将三类证据写入一个 JSON。
+
+1. 2-kernel、2-placement、多个 seed 的 exact DP 与独立固定路径穷举对照。
+2. 4-kernel、3-placement 下 beam width 1/2/4 相对 exact DP 的质量与查询数。
+3. beam-1 可行解作为上界时，exact DP 的最优值保持不变，并记录安全剪枝数量。
+
+运行：
+
+```bash
+PYTHONPATH=src .venv-pt2/bin/python scripts/run_mimic_evidence.py \
+  --seeds 20 \
+  --output artifacts/mimic-evidence.json
+```
+
+其中 correctness 可以作为算法正确性主表，beam 与 upper-bound 结果用于搜索消融。
+这些实验只证明有限 placement 图上的求解性质，不用于声明真实硬件加速比。
+
+当前 20-seed 结果：
+
+| 配置 | 命中 exact | 平均 / 最坏代价比 | 平均 query |
+|---|---:|---:|---:|
+| beam-1 | 8/20 | 1.214 / 2.102 | 12 |
+| beam-2 | 18/20 | 1.003 / 1.033 | 21 |
+| beam-4 | 20/20 | 1.000 / 1.000 | 39 |
+
+exact DP 与独立穷举为 20/20 一致。加入 beam-1 可行上界后仍为 20/20 相同最优值，
+平均 query 减少 46.0%，共安全剪去 1444 个超过上界的 label。原始 JSON 位于
+`artifacts/mimic-evidence.json`，可以用上述命令重新生成。

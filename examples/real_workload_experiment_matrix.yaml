@@ -1,0 +1,66 @@
+schema_version: 1
+workloads:
+  - id: minimax_dense_ffn
+    kind: reconstructed_tilelang_block
+    pt2: examples/pt2_real_blocks/minimax_dense_ffn.pt2
+    source: samples/minimax_m3/dense_ffn/dense_ffn_tilelang.py
+    graph_outputs: 1
+    claims:
+      - three-stage global placement
+      - late-use parameter inventory
+      - intermediate placement retention
+
+  - id: residual_add_rmsnorm
+    kind: reconstructed_tilelang_block
+    pt2: examples/pt2_real_blocks/residual_add_rmsnorm.pt2
+    source: samples/glm_mla/residual_add_rmsnorm/residual_add_rmsnorm.py
+    graph_outputs: 2
+    claims:
+      - live tensor is both graph output and later input
+      - multiple final placement constraints
+      - branch liveness
+
+  - id: mla_q_kv_a_projection
+    kind: reconstructed_tilelang_block
+    pt2: examples/pt2_real_blocks/mla_q_kv_a_projection.pt2
+    source: samples/glm_mla/q_kv_a_projection/q_kv_a_projection.py
+    graph_outputs: 3
+    claims:
+      - multiple output frontier
+      - output state Cartesian product
+      - equivalent state merging
+
+  - id: projection_norm_projection
+    kind: audited_tilelang_block
+    pt2: artifacts/tilelang_projection_norm_projection.pt2
+    source: samples/placement_optimizer_blocks/optimizer/projection_norm_projection
+    graph_outputs: 2
+    tilelang_baseline: artifacts/tilelang_projection_norm_projection.tilelang-baseline.json
+    claims:
+      - three real TileLang launch boundaries
+      - projection and normalization residency
+      - audited placement baseline
+
+algorithm_runs:
+  seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+  modes:
+    - exact
+    - beam_1
+    - beam_4
+    - beam_8
+    - beam_16
+  metrics:
+    - total_latency
+    - exact_optimality_match
+    - query_count
+    - peak_labels
+    - merged_states
+    - bound_pruned_labels
+    - wall_time
+
+evidence_rules:
+  - PT2 eager and reload outputs must agree before search.
+  - Exact mimic DP must equal exhaustive enumeration on tractable cases.
+  - Beam results must be reported as approximate.
+  - TileLang gem5 cycles and XPU simulated nanoseconds must remain separate.
+  - XPU performance results must be regenerated after the public API is complete.

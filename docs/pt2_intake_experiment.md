@@ -1,5 +1,8 @@
 # PT2 Intake and Segment Placement Experiment Plan
 
+> This document preserves the 2.6.6 intake experiment. Current 2.7.0
+> placed-block integration details are in `xpu_2_7_migration_zh.md`.
+
 ## 1. Purpose
 
 Validate that a saved Torch-export graph can be imported through XPU, segmented

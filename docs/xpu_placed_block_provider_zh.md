@@ -1,8 +1,8 @@
-# XPU Physical DP Adapter
+# XPU Placed-Block Provider
 
 ## 接口
 
-`XpuPhysicalCostModel` 实现新 physical DP 的 cost model 协议：
+`XpuPlacedBlockProvider` 通过 XPU 2.7 placed-block API 为 physical DP 提供结果：
 
 ```python
 results = cost_model.evaluate_fixed_inputs(
@@ -34,13 +34,13 @@ PT2
   -> XPU import
   -> XPU partition_torch_operation_stages
   -> stage.program
-  -> XpuPhysicalCostModel
+  -> XpuPlacedBlockProvider
   -> XPU mapping/scheduling
   -> output physical placements + latency
   -> physical DP
 ```
 
-Adapter 不实现 SUMMA、delivery plan 或 compute mapping；这些仍由 XPU 负责。
+Provider 不实现 SUMMA、delivery plan 或 compute mapping；这些仍由 XPU 负责。
 
 ## 当前可编码的 Placement
 

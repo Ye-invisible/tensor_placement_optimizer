@@ -168,7 +168,7 @@ class XpuOptimizationSession:
             EnumeratedPhysicalPlacementDomainProvider,
             row_col_reference_domain,
         )
-        from .physical_adapter import XpuPhysicalCostModel
+        from .placed_block import XpuPlacedBlockProvider
 
         domains = EnumeratedPhysicalPlacementDomainProvider(
             row_col_reference_domain()
@@ -198,12 +198,17 @@ class XpuOptimizationSession:
                 for tensor_id in legacy_problem.graph_outputs
             ),
         )
-        cost_model = XpuPhysicalCostModel(
+        cost_model = XpuPlacedBlockProvider(
             XpuBackendConfig(
                 self.source_root,
                 _hardware_id(self.request),
             ),
-            tuple(stage.program for stage in partition.stages),
+            tuple(
+                _placed_block_program(kernel, stage.program, legacy_problem.tensors_by_id)
+                for kernel, stage in zip(
+                    legacy_problem.kernels, partition.stages, strict=True
+                )
+            ),
             domains,
         )
         return problem, domains, cost_model
@@ -236,8 +241,20 @@ class XpuOptimizationSession:
                 f"segment_{index}",
                 # Stable public handle; the semantic program remains private.
                 "xpu_segment",
-                tuple(view.tensor_id for view in stage.program.root_values),
-                stage.program.result_values,
+                tuple(
+                    view.tensor_id
+                    for view in stage.program.root_values
+                    if view.tensor_id in {
+                        identity
+                        for operation in stage.program.operations
+                        for identity in operation.inputs
+                    }
+                ),
+                tuple(
+                    identity
+                    for identity in stage.program.result_values
+                    if identity in stage.program.produced_tensor_ids
+                ),
                 freeze({"segment_index": index}),
             )
             for index, stage in enumerate(partition.stages)
@@ -541,6 +558,39 @@ def _hardware_id(request: XpuOptimizationRequest) -> str:
     if not isinstance(hardware_id, str) or not hardware_id:
         raise ValueError("XPU hardware reference requires an id")
     return hardware_id
+
+
+def _placed_block_program(kernel, program, tensors):
+    """Normalize supported one-op stages to the public standalone block form."""
+    if len(program.operations) != 1:
+        return program
+    operation = program.operations[0]
+    from xpu_roofline.ir.semantic import SemanticKind
+
+    if operation.kind is SemanticKind.CONTRACTION:
+        operation_name = "matmul"
+    elif (operation.kind is SemanticKind.MAP
+          and operation.performance_key in {
+              "elementwise.gelu", "elementwise.silu", "elementwise.relu"
+          }):
+        operation_name = operation.performance_key.rsplit(".", 1)[-1]
+    else:
+        return program
+    from .semantic import UnsupportedKernel, build_semantic_program
+
+    normalized = KernelSpec(
+        kernel.id,
+        operation_name,
+        kernel.inputs,
+        kernel.outputs,
+        kernel.attributes,
+    )
+    try:
+        return build_semantic_program(
+            normalized, tensors, preserve_axis_names=True
+        )
+    except UnsupportedKernel:
+        return program
 
 
 def _execution_latency(execution) -> int:

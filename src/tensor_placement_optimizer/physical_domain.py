@@ -115,6 +115,33 @@ class EnumeratedPhysicalPlacementDomainProvider:
             for domain in self.hardware.storage_domains
         )
 
+    def placement_fact(
+        self, tensor: TensorSpec, placement: Placement
+    ) -> PhysicalPlacementFacts | None:
+        self.facts_for(tensor)
+        return self._facts_by_placement[tensor.id].get(placement)
+
+    def capacity_by_domain(self) -> dict[str, int | None]:
+        return {
+            domain.id: domain.capacity_bytes
+            for domain in self.hardware.storage_domains
+        }
+
+    def usage_by_domain(
+        self,
+        tensors: dict[str, TensorSpec],
+        placements: dict[str, Placement],
+    ) -> dict[str, int]:
+        usage = {domain.id: 0 for domain in self.hardware.storage_domains}
+        for tensor_id, placement in placements.items():
+            fact = self.placement_fact(tensors[tensor_id], placement)
+            if fact is None:
+                raise ValueError(
+                    f"placement for {tensor_id!r} is outside its physical domain"
+                )
+            usage[fact.storage_domain] += fact.local_bytes
+        return usage
+
 
 def enumerate_tensor_placements(
     tensor: TensorSpec,

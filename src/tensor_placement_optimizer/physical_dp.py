@@ -153,26 +153,35 @@ def optimize_physical_placements(
                         or tensor_id in problem.graph_outputs
                     }
                     retained = dict(result.retained_artifacts)
-                    if set(retained) - set(updated):
-                        raise ValueError(
-                            f"cost model returned artifact for dead/unknown tensor in {kernel.id!r}"
-                        )
                     changed_placements = {
                         tensor_id for tensor_id, placement in updated.items()
                         if tensor_id in current
                         and current[tensor_id] != placement
                     }
-                    updated_artifacts = {
-                        tensor_id: artifact
-                        for tensor_id, artifact in artifacts.items()
-                        if tensor_id not in changed_placements
-                    }
-                    updated_artifacts.update(retained)
-                    updated_artifacts = tuple(sorted(
-                        (tensor_id, artifact)
-                        for tensor_id, artifact in updated_artifacts.items()
-                        if tensor_id in updated
-                    ))
+                    update_artifacts = getattr(
+                        cost_model, "update_artifacts", None
+                    )
+                    if update_artifacts is None:
+                        next_artifacts = {
+                            tensor_id: artifact
+                            for tensor_id, artifact in artifacts.items()
+                            if tensor_id not in changed_placements
+                        }
+                        next_artifacts.update(retained)
+                        next_artifacts = {
+                            tensor_id: artifact
+                            for tensor_id, artifact in next_artifacts.items()
+                            if tensor_id in updated
+                        }
+                    else:
+                        next_artifacts = update_artifacts(
+                            tensors=tensors,
+                            live_placements=updated,
+                            previous_artifacts=artifacts,
+                            result_artifacts=retained,
+                            changed_placements=changed_placements,
+                        )
+                    updated_artifacts = tuple(sorted(next_artifacts.items()))
                     state = _state(updated)
                     validate_domain_state = getattr(
                         domains, "validate_live_state", None
@@ -229,7 +238,11 @@ def optimize_physical_placements(
                     if previous is None or candidate.latency_ns < previous.latency_ns:
                         next_labels[key] = candidate
         if not next_labels:
-            raise ValueError(f"no feasible physical transition for {kernel.id!r}")
+            recent = tuple(dict.fromkeys(diagnostics[-8:]))
+            detail = f": {'; '.join(recent)}" if recent else ""
+            raise ValueError(
+                f"no feasible physical transition for {kernel.id!r}{detail}"
+            )
         if (max_labels_per_stage is not None
                 and len(next_labels) > max_labels_per_stage):
             ordered = sorted(

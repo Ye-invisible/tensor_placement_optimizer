@@ -1,5 +1,8 @@
 # XPU Integration Boundary
 
+> Historical 2.6.6 private-integration boundary. The active 2.7.0 public API
+> migration is documented in `xpu_2_7_migration_zh.md`.
+
 ## Invariant
 
 The optimizer never modifies vendored XPU source. Runtime validation requires:
@@ -33,7 +36,7 @@ Modules outside `backends/xpu` do not import `xpu_roofline`. They depend only
 on declarative placements, mapping contracts, transition results, and opaque
 backend artifacts.
 
-## Pinned Private Adapter Surface
+## Historical Pinned Private Surface
 
 Distributed handoff and mapping projection currently require pinned XPU
 application/compiler APIs:

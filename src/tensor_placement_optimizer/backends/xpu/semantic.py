@@ -9,10 +9,17 @@ class UnsupportedKernel(ValueError):
     pass
 
 
-def build_semantic_program(kernel: KernelSpec, tensors: Mapping[str, TensorSpec]):
+def build_semantic_program(
+    kernel: KernelSpec,
+    tensors: Mapping[str, TensorSpec],
+    *,
+    preserve_axis_names: bool = False,
+):
     """Lower the first validated public kernel contract to XPU semantic IR."""
     if kernel.operation in {"gelu", "silu", "relu"}:
-        return _build_pointwise_program(kernel, tensors)
+        return _build_pointwise_program(
+            kernel, tensors, preserve_axis_names=preserve_axis_names
+        )
     if kernel.operation not in {"matmul", "linear"}:
         raise UnsupportedKernel(f"unsupported XPU operation {kernel.operation!r}")
     if len(kernel.inputs) != 2 or len(kernel.outputs) != 1:
@@ -34,13 +41,13 @@ def build_semantic_program(kernel: KernelSpec, tensors: Mapping[str, TensorSpec]
     parameter_nk = weight.role == "parameter" or kernel.operation == "linear"
     if weight_extents == (n, k) and parameter_nk:
         orientation = "nk"
-        weight_shape = (("N", n), ("K", k))
+        weight_shape = weight.shape if preserve_axis_names else (("N", n), ("K", k))
     elif weight_extents == (k, n):
         orientation = "kn"
-        weight_shape = (("K", k), ("N", n))
+        weight_shape = weight.shape if preserve_axis_names else (("K", k), ("N", n))
     elif weight_extents == (n, k):
         orientation = "nk"
-        weight_shape = (("N", n), ("K", k))
+        weight_shape = weight.shape if preserve_axis_names else (("N", n), ("K", k))
     else:
         raise UnsupportedKernel("matmul weight shape is neither KxN nor NxK")
 
@@ -61,10 +68,14 @@ def build_semantic_program(kernel: KernelSpec, tensors: Mapping[str, TensorSpec]
             role,
         )
 
-    activation_view = view(activation, (("M", m), ("K", k)), "activation")
+    activation_shape = (
+        activation.shape if preserve_axis_names else (("M", m), ("K", k))
+    )
+    output_shape = output.shape if preserve_axis_names else (("M", m), ("N", n))
+    activation_view = view(activation, activation_shape, "activation")
     weight_role = "parameter" if weight.role == "parameter" else "activation"
     weight_view = view(weight, weight_shape, weight_role)
-    output_view = view(output, (("M", m), ("N", n)), "output")
+    output_view = view(output, output_shape, "output")
     operation = dense_contraction_from_views(
         kernel.id,
         activation_view,
@@ -84,7 +95,10 @@ def build_semantic_program(kernel: KernelSpec, tensors: Mapping[str, TensorSpec]
 
 
 def _build_pointwise_program(
-    kernel: KernelSpec, tensors: Mapping[str, TensorSpec]
+    kernel: KernelSpec,
+    tensors: Mapping[str, TensorSpec],
+    *,
+    preserve_axis_names: bool = False,
 ):
     if len(kernel.inputs) != 1 or len(kernel.outputs) != 1:
         raise UnsupportedKernel("XPU pointwise operation requires one input and one output")
@@ -101,9 +115,12 @@ def _build_pointwise_program(
     from xpu_roofline.ir.tensor_view import TensorView
     from xpu_roofline.patterns.elementwise_semantics import pointwise_from_views
 
-    shape = tuple(
-        (f"D{index}", extent)
-        for index, (_axis, extent) in enumerate(source.shape)
+    shape = (
+        source.shape if preserve_axis_names
+        else tuple(
+            (f"D{index}", extent)
+            for index, (_axis, extent) in enumerate(source.shape)
+        )
     )
 
     def view(tensor: TensorSpec, role: str):

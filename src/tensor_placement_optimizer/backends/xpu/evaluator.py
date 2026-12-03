@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -391,7 +392,7 @@ def evaluate_dram_transition(
         },
         "kernel": kernel.id,
         "semantic_digest": semantic.canonical_digest,
-        "latency_ns": execution.latency_ns,
+        "latency_ns": math.ceil(execution.latency_ns),
         "outputs": {
             tensor_id: placement.to_dict() for tensor_id, placement in outputs
         },
@@ -416,7 +417,7 @@ def evaluate_dram_transition(
     )
     return TransitionCost(
         True,
-        execution.latency_ns,
+        math.ceil(execution.latency_ns),
         outputs,
         freeze({
             "hardware_id": hardware_id,

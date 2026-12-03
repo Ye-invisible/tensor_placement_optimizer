@@ -1,5 +1,8 @@
 # Backend-Neutral Tensor Placement Search Design
 
+> The XPU revision references in this design describe the historical 2.6.6
+> private adapter. See `xpu_2_7_migration_zh.md` for the active public API.
+
 ## 1. Purpose
 
 This repository implements global tensor placement optimization across kernel
