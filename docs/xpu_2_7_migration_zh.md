@@ -2,8 +2,9 @@
 
 ## 版本
 
-XPU 子模块固定在未修改的正式标签 `v2.7.0`，revision 是
-`d7e7c796ff6bffb066a7c502289155a20b6ca68f`。本项目不携带 XPU 本地补丁。
+本 DAG 实验分支将 XPU 子模块固定在未修改的团队试用版本
+`teams/milestone@10af8df5694d511dd6c5eed4d4e2bb9c2b527989`。它不是稳定 release。
+本项目不携带 XPU 本地补丁；稳定 `main` 仍固定在正式 `v2.7.0`。
 
 ## 新调用链
 
@@ -54,7 +55,7 @@ terminal materializations do not reach final program。这些候选被单独隔�
   --output /tmp/xpu270-linear.json
 ```
 
-单 block、跨 block custody 和两段 physical DP 已在未修改的官方 `v2.7.0` 上闭环。
+单 block、跨 block custody 和两段 physical DP 已在未修改的 XPU 公共接口上闭环。
 Projection/Norm/Projection 的 18-stage 路径仍受 pointwise DRAM terminal-custody 问题
 和 graph-output publish 粒度影响，不能报告完整端到端 XPU 数值。
 

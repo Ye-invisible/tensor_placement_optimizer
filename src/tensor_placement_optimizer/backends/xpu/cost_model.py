@@ -11,7 +11,7 @@ from .search_space import XpuAxisPlacementSearchSpace
 from ...model import InputPreparationCost
 
 
-XPU_REVISION = "d7e7c796ff6bffb066a7c502289155a20b6ca68f"
+XPU_REVISION = "10af8df5694d511dd6c5eed4d4e2bb9c2b527989"
 XPU_ADAPTER_VERSION = "xpu-placed-block/1"
 
 
@@ -95,7 +95,7 @@ class XpuCostModel:
 
     @property
     def identity(self) -> str:
-        return f"xpu-2.7.0-{XPU_REVISION[:12]}-{XPU_ADAPTER_VERSION.rsplit('/', 1)[-1]}"
+        return f"xpu-team-{XPU_REVISION[:12]}-{XPU_ADAPTER_VERSION.rsplit('/', 1)[-1]}"
 
     def prepare_inputs(
         self, kernel, tensors, input_placements, input_artifacts,

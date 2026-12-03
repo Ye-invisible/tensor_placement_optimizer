@@ -48,9 +48,9 @@ placement baseline are documented in
   reverse input-placement candidates. It is independent from the cost model.
 - A cost model owns device-specific feasibility and the best kernel time under
   fixed input and requested output placements.
-- XPU is one cost model. The pinned XPU 2.7.0 source is in
-  `third_party/xpu-simulator` at the unmodified `v2.7.0` commit
-  `d7e7c796ff6b`. The migration boundary is documented in
+- XPU is one cost model. This branch pins the unmodified team trial source in
+  `third_party/xpu-simulator` at `teams/milestone@10af8df5694d`.
+  Stable `main` remains pinned to official `v2.7.0`. The migration boundary is documented in
   [`docs/xpu_2_7_migration_zh.md`](docs/xpu_2_7_migration_zh.md).
 
 ## Input
