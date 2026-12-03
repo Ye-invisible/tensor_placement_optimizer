@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Mapping
 
 from .backend import KernelCostModel
+from .graph_order import stable_topological_kernels
 from .model import (
     BoundaryCandidate,
     InputPlacementCandidate,
@@ -35,6 +36,9 @@ def optimize(
 ) -> OptimizationResult:
     """Run exact DP over live tensor placements for a topological kernel chain."""
 
+    problem = replace(
+        problem, kernels=stable_topological_kernels(problem)
+    )
     tensors = problem.tensors_by_id
     _validate_problem(problem)
     search_space = (

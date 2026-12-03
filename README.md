@@ -32,6 +32,8 @@ The pinned, read-only XPU integration boundary is specified in
 The physical-placement, compute-placement, and delivery search order is
 specified in
 [`docs/physical_compute_search_order.md`](docs/physical_compute_search_order.md).
+Stable topological ordering for serial DAG execution is documented in
+[`docs/dag_serial_execution_zh.md`](docs/dag_serial_execution_zh.md).
 A schema-v2 request for the pinned Dense-FFN PT2 fixture is available at
 [`examples/xpu_dense_ffn_request.yaml`](examples/xpu_dense_ffn_request.yaml).
 The real TileLang projection/RMSNorm/projection intake and its measured

@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import product
 from typing import Mapping, Protocol
 
+from .graph_order import stable_topological_kernels
 from .model import (
     KernelSpec,
     OptimizationProblem,
@@ -58,6 +59,9 @@ def optimize_physical_placements(
     if (upper_bound_ns is not None
             and (type(upper_bound_ns) is not int or upper_bound_ns < 0)):
         raise ValueError("upper_bound_ns must be a nonnegative integer")
+    problem = replace(
+        problem, kernels=stable_topological_kernels(problem)
+    )
     tensors = problem.tensors_by_id
     _validate_problem(problem)
     domain_cache = {
