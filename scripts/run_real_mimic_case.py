@@ -20,8 +20,8 @@ from tensor_placement_optimizer.request import parse_optimization_request
 class CountingMimicCostModel(MimicPlacedBlockCostModel):
     """Count evidence without retaining every query's full output frontier."""
 
-    def __init__(self, placements, *, seed):
-        super().__init__(placements, seed=seed)
+    def __init__(self, placements, *, seed, transition_scale_ns=0):
+        super().__init__(placements, seed=seed, transition_scale_ns=transition_scale_ns)
         self.query_count = 0
         self.returned_candidates = 0
         self.last_kernel = None
@@ -46,12 +46,16 @@ def main():
     parser.add_argument('--seed', type=int, default=42)
     parser.add_argument('--timeout-seconds', type=int, default=60)
     parser.add_argument('--cost-cache-size', type=int, default=0)
+    parser.add_argument('--transition-preselection', action='store_true')
+    parser.add_argument('--transition-scale-ns', type=int, default=0)
     parser.add_argument('--xpu-root', type=Path, default=Path('third_party/xpu-simulator'))
     args = parser.parse_args()
     if args.timeout_seconds <= 0:
         parser.error('--timeout-seconds must be positive')
     if args.cost_cache_size < 0:
         parser.error('--cost-cache-size must be nonnegative')
+    if args.transition_scale_ns < 0:
+        parser.error('--transition-scale-ns must be nonnegative')
     torch.set_num_threads(1)
     source = args.source.resolve()
     fixtures = torch.load(source.with_suffix('.fixtures.pt'), weights_only=True)
@@ -75,12 +79,15 @@ def main():
         'intake_seconds': perf_counter() - start, 'search_timeout_seconds': args.timeout_seconds,
         'cost_model': 'mimic synthetic costs', 'runs': [],
         'cost_cache_size': args.cost_cache_size,
+        'transition_preselection': args.transition_preselection,
+        'transition_scale_ns': args.transition_scale_ns,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     signal.signal(signal.SIGALRM, timeout_handler)
     upper_bound = None
     for mode, width in [('beam_1', 1), ('beam_4', 4), ('exact', None)]:
-        model = CountingMimicCostModel(placements, seed=args.seed)
+        model = CountingMimicCostModel(placements, seed=args.seed,
+                                      transition_scale_ns=args.transition_scale_ns)
         layers = []
         row = {'mode': mode, 'upper_bound_ns': upper_bound if width is None else None,
                'layers': layers}
@@ -91,13 +98,16 @@ def main():
                 problem, domains, model, max_labels_per_stage=width,
                 upper_bound_ns=upper_bound if width is None else None,
                 cost_cache_size=args.cost_cache_size, layer_statistics=layers,
+                transition_preselection=args.transition_preselection,
             )
             signal.alarm(0)
             row.update(status='passed', search_seconds=perf_counter() - start,
                        synthetic_latency_ns=result.total_latency_ns, stats=result.stats.__dict__)
             plan = tuple(FixedPlacementStep(d.kernel_id, d.selected_input_placements, d.output_placements)
                          for d in result.decisions)
-            replay = execute_fixed_placement_plan(problem, MimicPlacedBlockCostModel(placements, seed=args.seed), plan)
+            replay = execute_fixed_placement_plan(problem, MimicPlacedBlockCostModel(
+                placements, seed=args.seed, transition_scale_ns=args.transition_scale_ns
+            ), plan)
             if replay.total_latency_ns != result.total_latency_ns:
                 raise AssertionError('fixed-plan replay cost differs from DP cost')
             if any(dict(replay.final_inventory)[name] != placement for name, placement in problem.required_output_placements):

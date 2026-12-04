@@ -219,6 +219,22 @@ class PhysicalKernelDecision:
 
 
 @dataclass(frozen=True)
+class TransitionCostEstimate:
+    status: str
+    lower_bound_ns: int | None = None
+    reason: str = ""
+
+    def __post_init__(self):
+        if self.status not in {"supported", "unknown", "infeasible"}:
+            raise ValueError("invalid transition estimate status")
+        if self.status == "supported":
+            if type(self.lower_bound_ns) is not int or self.lower_bound_ns < 0:
+                raise ValueError("supported transition requires a nonnegative integer lower bound")
+        elif self.lower_bound_ns is not None:
+            raise ValueError("unknown/infeasible transition must omit the lower bound")
+
+
+@dataclass(frozen=True)
 class PhysicalOptimizationStats:
     input_combinations: int = 0
     cost_queries: int = 0
@@ -230,6 +246,11 @@ class PhysicalOptimizationStats:
     bound_pruned_labels: int = 0
     constraint_pruned_labels: int = 0
     cost_cache_hits: int = 0
+    transition_queries: int = 0
+    transition_pruned_queries: int = 0
+    transition_unknown_queries: int = 0
+    transition_infeasible_queries: int = 0
+    identity_queries: int = 0
 
 
 @dataclass(frozen=True)

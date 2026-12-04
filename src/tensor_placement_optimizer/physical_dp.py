@@ -16,6 +16,7 @@ from .model import (
     PhysicalOptimizationStats,
     Placement,
     TensorSpec,
+    TransitionCostEstimate,
 )
 
 
@@ -59,12 +60,16 @@ def optimize_physical_placements(
     max_labels_per_stage: int | None = None,
     upper_bound_ns: int | None = None,
     cost_cache_size: int = 0,
+    transition_preselection: bool = False,
     layer_statistics: list[dict[str, object]] | None = None,
 ) -> PhysicalOptimizationResult:
     """Exact layered DP over per-tensor physical input placement domains.
 
     Optional layer_statistics receives completed and interrupted layer records.
     Query caching is opt-in and requires a backend-owned equivalence key.
+    Transition preselection evaluates all identity requests first. Conversion
+    bounds prune only against a complete-path incumbent; partial next states
+    remain incomparable until the backend returns their full custody.
     """
     if type(cost_cache_size) is not int or cost_cache_size < 0:
         raise ValueError("cost_cache_size must be a nonnegative integer")
@@ -101,6 +106,10 @@ def optimize_physical_placements(
     domain_sets = {name: frozenset(values) for name, values in domain_cache.items()}
     constrained_evaluate = getattr(cost_model, "evaluate_constrained_inputs", None)
     query_key = getattr(cost_model, "query_cache_key", None)
+    estimate_transition = getattr(cost_model, "estimate_transition", None)
+    preselect = transition_preselection and estimate_transition is not None
+    transition_queries = transition_pruned = transition_unknown = transition_infeasible = 0
+    identity_queries = 0
     cache_hits = 0
     input_combinations = cost_queries = infeasible = feasible = merged = pruned = 0
     peak_labels = 1
@@ -114,6 +123,7 @@ def optimize_physical_placements(
     for index, kernel in enumerate(problem.kernels):
         layer_started = perf_counter()
         evaluation_seconds = 0.0
+        transition_seconds = 0.0
         next_labels = {}
         states_before_beam = 0
         completed = False
@@ -126,6 +136,8 @@ def optimize_physical_placements(
             input_combinations, cost_queries, cache_hits, returned_candidates,
             feasible, infeasible, bound_pruned, constraint_pruned,
             capacity_pruned, custody_pruned, merged, pruned,
+            transition_queries, transition_pruned, transition_unknown,
+            transition_infeasible, identity_queries,
         )
         try:
             query_cache = OrderedDict()
@@ -134,176 +146,196 @@ def optimize_physical_placements(
                 if name in required_outputs and last_consumer.get(name, -1) <= index
             }
             input_domains = tuple(domain_cache[tensor_id] for tensor_id in kernel.inputs)
-            for label in labels.values():
+            for label, selected, identity in _layer_requests(
+                labels, kernel, input_domains, preselect
+            ):
                 if upper_bound_ns is not None and label.latency_ns > upper_bound_ns:
                     bound_pruned += 1
                     continue
                 current = dict(label.state)
-                if any(tensor_id not in current for tensor_id in kernel.inputs):
-                    continue
-                source_inputs = {
-                    tensor_id: current[tensor_id] for tensor_id in kernel.inputs
-                }
+                source_inputs = {name: current[name] for name in kernel.inputs}
                 artifacts = dict(label.artifacts)
-                for selected_values in product(*input_domains):
-                    input_combinations += 1
-                    selected = dict(zip(kernel.inputs, selected_values, strict=True))
-                    key = None
-                    if query_key is not None and cost_cache_size:
-                        key = query_key(kernel, current, artifacts, selected)
-                    if key is not None and key in query_cache:
-                        results = query_cache[key]
-                        query_cache.move_to_end(key)
-                        cache_hits += 1
+                input_combinations += 1
+                if preselect:
+                    if identity:
+                        identity_queries += 1
                     else:
-                        cost_queries += 1
-                        query_started = perf_counter()
+                        transition_queries += 1
+                        estimate_started = perf_counter()
                         try:
-                            if frozen_outputs and constrained_evaluate is not None:
-                                results = constrained_evaluate(
-                                    kernel, tensors, current, artifacts, selected, frozen_outputs
-                                )
-                            else:
-                                results = cost_model.evaluate_fixed_inputs(
-                                    kernel, tensors, current, artifacts, selected
-                                )
+                            estimate = estimate_transition(kernel, tensors, current, artifacts, selected)
                         finally:
-                            evaluation_seconds += perf_counter() - query_started
-                        returned_candidates += len(results) if isinstance(results, tuple) else 0
-                        if (key is not None and isinstance(results, tuple)
-                                and any(result.feasible for result in results)):
-                            query_cache[key] = results
-                            if len(query_cache) > cost_cache_size:
-                                query_cache.popitem(last=False)
-                    if not isinstance(results, tuple) or not results:
-                        raise ValueError(
-                            "cost model must return a nonempty tuple of results"
-                        )
-                    for result in results:
-                        if not result.feasible:
-                            infeasible += 1
-                            diagnostics.extend(
-                                f"{kernel.id}: {message}"
-                                for message in result.diagnostics
-                            )
+                            transition_seconds += perf_counter() - estimate_started
+                        if not isinstance(estimate, TransitionCostEstimate):
+                            raise ValueError("cost model returned invalid transition estimate")
+                        if estimate.status == "infeasible":
+                            transition_infeasible += 1
                             continue
-                        feasible += 1
-                        if type(result.latency_ns) is not int or result.latency_ns < 0:
-                            raise ValueError("cost model returned invalid latency")
-                        candidate_latency = label.latency_ns + result.latency_ns
-                        if upper_bound_ns is not None and candidate_latency > upper_bound_ns:
-                            bound_pruned += 1
+                        if estimate.status == "unknown":
+                            transition_unknown += 1
+                        elif (upper_bound_ns is not None
+                              and label.latency_ns + estimate.lower_bound_ns > upper_bound_ns):
+                            transition_pruned += 1
                             continue
-                        outputs = dict(result.output_placements)
-                        if set(outputs) != set(kernel.outputs):
-                            raise ValueError(
-                                f"cost model returned invalid outputs for {kernel.id!r}"
+                key = None
+                if query_key is not None and cost_cache_size:
+                    key = query_key(kernel, current, artifacts, selected)
+                if key is not None and key in query_cache:
+                    results = query_cache[key]
+                    query_cache.move_to_end(key)
+                    cache_hits += 1
+                else:
+                    cost_queries += 1
+                    query_started = perf_counter()
+                    try:
+                        if frozen_outputs and constrained_evaluate is not None:
+                            results = constrained_evaluate(
+                                kernel, tensors, current, artifacts, selected, frozen_outputs
                             )
-                        if any(
-                            placement not in domain_sets[tensor_id]
-                            for tensor_id, placement in outputs.items()
-                        ):
-                            raise ValueError(
-                                f"cost model returned output outside physical domain for {kernel.id!r}"
-                            )
-                        retained_inputs = (
-                            dict(result.retained_input_placements)
-                            if result.retained_input_placements else selected
-                        )
-                        if set(retained_inputs) != set(kernel.inputs):
-                            raise ValueError(
-                                "cost model retained inputs must exactly match "
-                                f"the inputs of {kernel.id!r}"
-                            )
-                        if any(
-                            placement not in domain_sets[tensor_id]
-                            for tensor_id, placement in retained_inputs.items()
-                        ):
-                            raise ValueError(
-                                "cost model returned retained input outside physical "
-                                f"domain for {kernel.id!r}"
-                            )
-                        updated = {**current, **retained_inputs, **outputs}
-                        updated = {
-                            tensor_id: placement
-                            for tensor_id, placement in updated.items()
-                            if last_use.get(tensor_id, -1) > index
-                            or tensor_id in problem.graph_outputs
-                        }
-                        retained = dict(result.retained_artifacts)
-                        changed_placements = {
-                            tensor_id for tensor_id, placement in updated.items()
-                            if tensor_id in current
-                            and current[tensor_id] != placement
-                        }
-                        if update_artifacts is None:
-                            next_artifacts = {
-                                tensor_id: artifact
-                                for tensor_id, artifact in artifacts.items()
-                                if tensor_id not in changed_placements
-                            }
-                            next_artifacts.update(retained)
-                            next_artifacts = {
-                                tensor_id: artifact
-                                for tensor_id, artifact in next_artifacts.items()
-                                if tensor_id in updated
-                            }
                         else:
-                            next_artifacts = update_artifacts(
-                                tensors=tensors,
-                                live_placements=updated,
-                                previous_artifacts=artifacts,
-                                result_artifacts=retained,
-                                changed_placements=changed_placements,
+                            results = cost_model.evaluate_fixed_inputs(
+                                kernel, tensors, current, artifacts, selected
                             )
-                        updated_artifacts = tuple(sorted(next_artifacts.items()))
-                        state = _state(updated)
-                        if (validate_domain_state is not None
-                                and not validate_domain_state(tensors, updated)):
-                            infeasible += 1
-                            capacity_pruned += 1
-                            diagnostics.append(
-                                f"{kernel.id}: resulting placement exceeds capacity"
-                            )
-                            continue
-                        if (validate_state is not None
-                                and not validate_state(
-                                    tensors, updated, dict(updated_artifacts)
-                                )):
-                            infeasible += 1
-                            custody_pruned += 1
-                            diagnostics.append(
-                                f"{kernel.id}: resulting physical state is infeasible"
-                            )
-                            continue
-                        if _violates_frozen_required_output(
-                            required=required_outputs,
-                            placements=updated,
-                            last_consumer=last_consumer,
-                            kernel_index=index,
-                        ):
-                            constraint_pruned += 1
-                            continue
-                        key = _state_key(cost_model, state, updated_artifacts)
-                        previous = next_labels.get(key)
-                        if previous is not None:
-                            merged += 1
-                            if candidate_latency >= previous.latency_ns:
-                                continue
-                        decision = PhysicalKernelDecision(
-                            kernel.id,
-                            _state(source_inputs),
-                            _state(selected),
-                            _state(outputs),
-                            result.latency_ns,
-                            _state(retained_inputs),
-                            result.metrics,
-                            result.evidence_digest,
+                    finally:
+                        evaluation_seconds += perf_counter() - query_started
+                    returned_candidates += len(results) if isinstance(results, tuple) else 0
+                    if (key is not None and isinstance(results, tuple)
+                            and any(result.feasible for result in results)):
+                        query_cache[key] = results
+                        if len(query_cache) > cost_cache_size:
+                            query_cache.popitem(last=False)
+                if not isinstance(results, tuple) or not results:
+                    raise ValueError(
+                        "cost model must return a nonempty tuple of results"
+                    )
+                for result in results:
+                    if not result.feasible:
+                        infeasible += 1
+                        diagnostics.extend(
+                            f"{kernel.id}: {message}"
+                            for message in result.diagnostics
                         )
-                        next_labels[key] = _Label(
-                            candidate_latency, state,
-                            _PathNode(decision, label.path), updated_artifacts,
+                        continue
+                    feasible += 1
+                    if type(result.latency_ns) is not int or result.latency_ns < 0:
+                        raise ValueError("cost model returned invalid latency")
+                    candidate_latency = label.latency_ns + result.latency_ns
+                    if upper_bound_ns is not None and candidate_latency > upper_bound_ns:
+                        bound_pruned += 1
+                        continue
+                    outputs = dict(result.output_placements)
+                    if set(outputs) != set(kernel.outputs):
+                        raise ValueError(
+                            f"cost model returned invalid outputs for {kernel.id!r}"
                         )
+                    if any(
+                        placement not in domain_sets[tensor_id]
+                        for tensor_id, placement in outputs.items()
+                    ):
+                        raise ValueError(
+                            f"cost model returned output outside physical domain for {kernel.id!r}"
+                        )
+                    retained_inputs = (
+                        dict(result.retained_input_placements)
+                        if result.retained_input_placements else selected
+                    )
+                    if set(retained_inputs) != set(kernel.inputs):
+                        raise ValueError(
+                            "cost model retained inputs must exactly match "
+                            f"the inputs of {kernel.id!r}"
+                        )
+                    if any(
+                        placement not in domain_sets[tensor_id]
+                        for tensor_id, placement in retained_inputs.items()
+                    ):
+                        raise ValueError(
+                            "cost model returned retained input outside physical "
+                            f"domain for {kernel.id!r}"
+                        )
+                    updated = {**current, **retained_inputs, **outputs}
+                    updated = {
+                        tensor_id: placement
+                        for tensor_id, placement in updated.items()
+                        if last_use.get(tensor_id, -1) > index
+                        or tensor_id in problem.graph_outputs
+                    }
+                    retained = dict(result.retained_artifacts)
+                    changed_placements = {
+                        tensor_id for tensor_id, placement in updated.items()
+                        if tensor_id in current
+                        and current[tensor_id] != placement
+                    }
+                    if update_artifacts is None:
+                        next_artifacts = {
+                            tensor_id: artifact
+                            for tensor_id, artifact in artifacts.items()
+                            if tensor_id not in changed_placements
+                        }
+                        next_artifacts.update(retained)
+                        next_artifacts = {
+                            tensor_id: artifact
+                            for tensor_id, artifact in next_artifacts.items()
+                            if tensor_id in updated
+                        }
+                    else:
+                        next_artifacts = update_artifacts(
+                            tensors=tensors,
+                            live_placements=updated,
+                            previous_artifacts=artifacts,
+                            result_artifacts=retained,
+                            changed_placements=changed_placements,
+                        )
+                    updated_artifacts = tuple(sorted(next_artifacts.items()))
+                    state = _state(updated)
+                    if (validate_domain_state is not None
+                            and not validate_domain_state(tensors, updated)):
+                        infeasible += 1
+                        capacity_pruned += 1
+                        diagnostics.append(
+                            f"{kernel.id}: resulting placement exceeds capacity"
+                        )
+                        continue
+                    if (validate_state is not None
+                            and not validate_state(
+                                tensors, updated, dict(updated_artifacts)
+                            )):
+                        infeasible += 1
+                        custody_pruned += 1
+                        diagnostics.append(
+                            f"{kernel.id}: resulting physical state is infeasible"
+                        )
+                        continue
+                    if _violates_frozen_required_output(
+                        required=required_outputs,
+                        placements=updated,
+                        last_consumer=last_consumer,
+                        kernel_index=index,
+                    ):
+                        constraint_pruned += 1
+                        continue
+                    if preselect and index == len(problem.kernels) - 1:
+                        if upper_bound_ns is None or candidate_latency < upper_bound_ns:
+                            upper_bound_ns = candidate_latency
+                    key = _state_key(cost_model, state, updated_artifacts)
+                    previous = next_labels.get(key)
+                    if previous is not None:
+                        merged += 1
+                        if candidate_latency >= previous.latency_ns:
+                            continue
+                    decision = PhysicalKernelDecision(
+                        kernel.id,
+                        _state(source_inputs),
+                        _state(selected),
+                        _state(outputs),
+                        result.latency_ns,
+                        _state(retained_inputs),
+                        result.metrics,
+                        result.evidence_digest,
+                    )
+                    next_labels[key] = _Label(
+                        candidate_latency, state,
+                        _PathNode(decision, label.path), updated_artifacts,
+                    )
             if not next_labels:
                 recent = tuple(dict.fromkeys(diagnostics[-8:]))
                 detail = f": {'; '.join(recent)}" if recent else ""
@@ -329,11 +361,15 @@ def optimize_physical_placements(
                     input_combinations, cost_queries, cache_hits, returned_candidates,
                     feasible, infeasible, bound_pruned, constraint_pruned,
                     capacity_pruned, custody_pruned, merged, pruned,
+                    transition_queries, transition_pruned, transition_unknown,
+                    transition_infeasible, identity_queries,
                 )
                 counter_names = (
                     "input_combinations", "cost_queries", "cache_hits", "returned_candidates",
                     "feasible", "infeasible", "bound_pruned", "constraint_pruned",
                     "capacity_pruned", "custody_pruned", "merged", "pruned",
+                    "transition_queries", "transition_pruned", "transition_unknown",
+                    "transition_infeasible", "identity_queries",
                 )
                 deltas = tuple(after - before for before, after
                                in zip(counts_before, counts_after, strict=True))
@@ -347,7 +383,9 @@ def optimize_physical_placements(
                     "retained_states": len(next_labels),
                     "elapsed_seconds": elapsed,
                     "evaluation_seconds": evaluation_seconds,
-                    "state_processing_seconds": max(0.0, elapsed - evaluation_seconds),
+                    "transition_seconds": transition_seconds,
+                    "complete_path_upper_bound_ns": upper_bound_ns,
+                    "state_processing_seconds": max(0.0, elapsed - evaluation_seconds - transition_seconds),
                     **dict(zip(counter_names, deltas, strict=True)),
                 })
 
@@ -375,10 +413,30 @@ def optimize_physical_placements(
         PhysicalOptimizationStats(
             input_combinations, cost_queries, infeasible, feasible, merged,
             peak_labels, pruned, bound_pruned, constraint_pruned,
-            cache_hits,
+            cache_hits, transition_queries, transition_pruned, transition_unknown,
+            transition_infeasible, identity_queries,
         ),
         tuple(dict.fromkeys(diagnostics)),
     )
+
+
+def _layer_requests(labels, kernel, input_domains, identity_first):
+    # Two passes ensure every source state's identity request is evaluated
+    # before any conversion request. Each combination is yielded exactly once.
+    if identity_first:
+        for label in labels.values():
+            current = dict(label.state)
+            if all(name in current for name in kernel.inputs):
+                yield label, {name: current[name] for name in kernel.inputs}, True
+    for label in labels.values():
+        current = dict(label.state)
+        if any(name not in current for name in kernel.inputs):
+            continue
+        identity = tuple(current[name] for name in kernel.inputs)
+        for values in product(*input_domains):
+            if identity_first and values == identity:
+                continue
+            yield label, dict(zip(kernel.inputs, values, strict=True)), values == identity
 
 
 def _state(value: Mapping[str, Placement]) -> State:

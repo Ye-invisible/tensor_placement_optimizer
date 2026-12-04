@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from itertools import product
 from typing import Mapping
 
-from ..model import KernelSpec, PhysicalKernelCostResult, Placement, TensorSpec, freeze
+from ..model import KernelSpec, PhysicalKernelCostResult, Placement, TensorSpec, TransitionCostEstimate, freeze
 
 
 class PlacedBlockApiError(Exception):
@@ -82,6 +82,7 @@ class MimicHardwareReference:
     min_latency_ns: int = 1
     max_latency_ns: int = 1000
     infeasible_percent: int = 0
+    transition_scale_ns: int = 0
 
 
 @dataclass(frozen=True)
@@ -117,6 +118,29 @@ class MimicPlacedBlockSession:
         self.scheduler = scheduler
         self.records: list[MimicQueryRecord] = []
 
+    def estimate_transition(self, *, source_inventory, requested_inputs):
+        _validate_request(self.block.kernel, self.hardware_reference,
+                          source_inventory, requested_inputs, None)
+        return TransitionCostEstimate(
+            "supported", self._transition_cost(source_inventory, requested_inputs),
+            "synthetic mandatory conversion; identity costs zero",
+        )
+
+    def _transition_cost(self, source, requested):
+        scale = self.hardware_reference.transition_scale_ns
+        if scale == 0:
+            return 0
+        costs = []
+        for name, placement in requested.items():
+            if source[name].placement == placement:
+                continue
+            key = _stable_bytes((self.hardware_reference.seed, name,
+                                 source[name].placement, placement))
+            costs.append(1 + _number(key, b"transition") % scale)
+        # Synthetic model allows simultaneous input conversions. The same
+        # mandatory component is included in every complete candidate cost.
+        return max(costs, default=0)
+
     def evaluate(
         self,
         source_inventory: Mapping[str, SourceInventoryEntry],
@@ -151,6 +175,8 @@ class MimicPlacedBlockSession:
             ("requested_outputs", None if requested_outputs is None else
              tuple(sorted(requested_outputs.items()))),
         ))
+        if self.hardware_reference.transition_scale_ns:
+            request_key += _stable_bytes(("transition_scale_ns", self.hardware_reference.transition_scale_ns))
         evidence = hashlib.sha256(request_key).hexdigest()
         feasible = (_number(request_key, b"feasible") % 100 >=
                     self.hardware_reference.infeasible_percent)
@@ -174,8 +200,9 @@ class MimicPlacedBlockSession:
                 frontier = _output_frontier(
                     kernel, self.hardware_reference, requested_outputs
                 )
+            transition_cost = self._transition_cost(source_inventory, requested_inputs)
             results = tuple(self._make_result(
-                source_inventory, requested_inputs, outputs, request_key, evidence
+                source_inventory, requested_inputs, outputs, request_key, evidence, transition_cost
             ) for outputs in frontier)
         self.records.append(MimicQueryRecord(
             dict(source_inventory), dict(requested_inputs),
@@ -183,12 +210,13 @@ class MimicPlacedBlockSession:
         ))
         return results
 
-    def _make_result(self, source, requested, output_placements, request_key, evidence):
+    def _make_result(self, source, requested, output_placements, request_key, evidence, transition_cost):
         hardware = self.hardware_reference
         kernel = self.block.kernel
         result_key = request_key + _stable_bytes(output_placements)
         width = hardware.max_latency_ns - hardware.min_latency_ns + 1
         latency = hardware.min_latency_ns + _number(result_key, b"latency") % width
+        latency += transition_cost
         retained = {}
         for name, requested_placement in requested.items():
             keep_requested = _number(result_key, b"retain:" + name.encode()) % 2
@@ -213,10 +241,10 @@ class MimicPlacedBlockCostModel:
     """Thin adapter from the strict placed-block API to the existing DP protocol."""
 
     def __init__(self, placements_by_tensor, *, seed=0, min_latency_ns=1,
-                 max_latency_ns=1000, infeasible_percent=0):
+                 max_latency_ns=1000, infeasible_percent=0, transition_scale_ns=0):
         self.hardware_reference = MimicHardwareReference(
             placements_by_tensor, seed, min_latency_ns, max_latency_ns,
-            infeasible_percent,
+            infeasible_percent, transition_scale_ns,
         )
         _validate_hardware(self.hardware_reference)
         self._sessions: dict[str, MimicPlacedBlockSession] = {}
@@ -227,7 +255,23 @@ class MimicPlacedBlockCostModel:
 
     @property
     def identity(self):
-        return f"mimic-placed-block-v1:seed={self.seed}"
+        identity = f"mimic-placed-block-v1:seed={self.seed}"
+        if self.hardware_reference.transition_scale_ns:
+            identity += f":transition_scale_ns={self.hardware_reference.transition_scale_ns}"
+        return identity
+
+    def estimate_transition(self, kernel, tensors, inventory, artifacts, selected):
+        session = self._sessions.get(kernel.id)
+        if session is None:
+            session = open_placed_block(
+                SemanticPlacedBlock(kernel, tensors), self.hardware_reference
+            )
+            self._sessions[kernel.id] = session
+        return session.estimate_transition(
+            source_inventory={name: SourceInventoryEntry(inventory[name], artifacts.get(name))
+                              for name in kernel.inputs},
+            requested_inputs=selected,
+        )
 
     @property
     def records(self):
@@ -296,6 +340,8 @@ def _to_dp_result(result):
 
 
 def _validate_hardware(hardware):
+    if type(hardware.transition_scale_ns) is not int or hardware.transition_scale_ns < 0:
+        raise InvalidPlacementRequest("transition_scale_ns must be a nonnegative integer")
     if type(hardware.seed) is not int:
         raise InvalidPlacementRequest("seed must be an integer")
     if not 0 <= hardware.infeasible_percent <= 100:
