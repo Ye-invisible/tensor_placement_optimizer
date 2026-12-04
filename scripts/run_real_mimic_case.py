@@ -45,10 +45,13 @@ def main():
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--seed', type=int, default=42)
     parser.add_argument('--timeout-seconds', type=int, default=60)
+    parser.add_argument('--cost-cache-size', type=int, default=0)
     parser.add_argument('--xpu-root', type=Path, default=Path('third_party/xpu-simulator'))
     args = parser.parse_args()
     if args.timeout_seconds <= 0:
         parser.error('--timeout-seconds must be positive')
+    if args.cost_cache_size < 0:
+        parser.error('--cost-cache-size must be nonnegative')
     torch.set_num_threads(1)
     source = args.source.resolve()
     fixtures = torch.load(source.with_suffix('.fixtures.pt'), weights_only=True)
@@ -71,19 +74,23 @@ def main():
         'candidate_counts': {name: len(values) for name, values in placements.items()},
         'intake_seconds': perf_counter() - start, 'search_timeout_seconds': args.timeout_seconds,
         'cost_model': 'mimic synthetic costs', 'runs': [],
+        'cost_cache_size': args.cost_cache_size,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     signal.signal(signal.SIGALRM, timeout_handler)
     upper_bound = None
     for mode, width in [('beam_1', 1), ('beam_4', 4), ('exact', None)]:
         model = CountingMimicCostModel(placements, seed=args.seed)
-        row = {'mode': mode, 'upper_bound_ns': upper_bound if width is None else None}
+        layers = []
+        row = {'mode': mode, 'upper_bound_ns': upper_bound if width is None else None,
+               'layers': layers}
         start = perf_counter()
         signal.alarm(args.timeout_seconds)
         try:
             result = optimize_physical_placements(
                 problem, domains, model, max_labels_per_stage=width,
                 upper_bound_ns=upper_bound if width is None else None,
+                cost_cache_size=args.cost_cache_size, layer_statistics=layers,
             )
             signal.alarm(0)
             row.update(status='passed', search_seconds=perf_counter() - start,
@@ -114,7 +121,8 @@ def main():
         row['last_kernel'] = model.last_kernel
         report['runs'].append(row)
         args.output.write_text(json.dumps(report, indent=2) + '\n')
-        print(json.dumps({'case': source.stem, **{key: value for key, value in row.items() if key != 'decisions'}}), flush=True)
+        print(json.dumps({'case': source.stem, **{key: value for key, value in row.items()
+                         if key not in ('decisions', 'layers')}}), flush=True)
     if any(row['status'] == 'failed' for row in report['runs']):
         raise SystemExit(1)
 

@@ -46,12 +46,28 @@ def main(argv=None):
     parser.add_argument("--output")
     parser.add_argument("--beam-width", type=int)
     parser.add_argument(
+        "--segmentation",
+        choices=("auto", "whole", "per-operation", "isolated"),
+        default="auto",
+    )
+    parser.add_argument(
         "--isolate-operation", action="append", dest="isolated_operations",
         help="Isolate this imported operation ID; group adjacent remaining operations. Repeat for multiple IDs.",
     )
     args = parser.parse_args(argv)
     if args.beam_width is not None and args.beam_width <= 0:
         parser.error("--beam-width must be a positive integer")
+    segmentation = args.segmentation
+    if args.isolated_operations is not None:
+        if segmentation not in {"auto", "isolated"}:
+            parser.error(
+                "--isolate-operation cannot be combined with this segmentation mode"
+            )
+        segmentation = "isolated"
+    if segmentation == "isolated" and not args.isolated_operations:
+        parser.error(
+            "isolated segmentation requires at least one --isolate-operation"
+        )
 
     source = Path(args.source).resolve()
     request = parse_optimization_request({
@@ -62,12 +78,24 @@ def main(argv=None):
     session = XpuOptimizationSession.from_request(
         request, source_root=Path(args.xpu_root).resolve()
     )
-    problem, all_domains, cost_model = (
-        session.build_physical_kernel_cut_problem(
-            isolated_operations=(frozenset(args.isolated_operations)
-                                 if args.isolated_operations is not None else None)
+    if segmentation == "auto":
+        problem, all_domains, cost_model = (
+            session.build_physical_segment_problem()
         )
-    )
+    elif segmentation == "whole":
+        problem, all_domains, cost_model = (
+            session.build_physical_segment_problem(cuts=())
+        )
+    else:
+        problem, all_domains, cost_model = (
+            session.build_physical_kernel_cut_problem(
+                isolated_operations=(
+                    frozenset(args.isolated_operations)
+                    if args.isolated_operations is not None
+                    else None
+                )
+            )
+        )
     allowed = {
         "full": ("global-dram", "core0-rsram", "all-core-rsram"),
         "dram-only": ("global-dram",),
@@ -84,12 +112,16 @@ def main(argv=None):
         "placement_set": args.placement_set,
         "search_mode": "beam" if args.beam_width else "exact",
         "beam_width": args.beam_width,
+        "segmentation": segmentation,
+        "recommended_cuts": list(session.recommended_cuts),
         "isolated_operations": args.isolated_operations,
         "kernels": [
             {"id": kernel.id, "inputs": list(kernel.inputs), "outputs": list(kernel.outputs)}
             for kernel in problem.kernels
         ],
         "kernel_count": len(problem.kernels),
+        "cost_cache_size": 0,
+        "layers": [],
         "tensor_domain_sizes": {
             tensor.id: len(domains.placements_for(tensor))
             for tensor in problem.tensors
@@ -101,6 +133,7 @@ def main(argv=None):
             domains,
             cost_model,
             max_labels_per_stage=args.beam_width,
+            layer_statistics=common["layers"],
         )
     except Exception as exc:
         payload = {

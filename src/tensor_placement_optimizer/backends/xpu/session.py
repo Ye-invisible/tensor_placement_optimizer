@@ -128,8 +128,6 @@ class XpuOptimizationSession:
         )
 
         selected = self.recommended_cuts if cuts is None else cuts
-        if not selected:
-            raise ValueError("session has no accepted placement cut")
         accepted = {
             candidate.value_id for candidate in self.cut_candidates
             if candidate.accepted
@@ -138,8 +136,12 @@ class XpuOptimizationSession:
             raise ValueError("partition cuts must be accepted typed values")
         program = self.source.program
         source = ImportedCardStage(program, program.external_tensor_ids)
-        groups = operation_groups_at_values(
-            program, tuple((value,) for value in selected)
+        groups = (
+            operation_groups_at_values(
+                program, tuple((value,) for value in selected)
+            )
+            if selected
+            else (tuple(operation.id for operation in program.operations),)
         )
         return partition_imported_card_stage(
             source, handoff_memory="dram", operation_groups=groups
@@ -163,10 +165,21 @@ class XpuOptimizationSession:
     def build_physical_kernel_cut_problem(
         self, *, isolated_operations: frozenset[str] | None = None
     ):
-        """Build the new physical-placement DP over XPU-imported PT2 stages."""
+        """Build physical DP over per-operation or explicitly grouped stages."""
         partition = self.kernel_partition(isolated_operations=isolated_operations)
+        return self._build_physical_partition(partition, "kernel")
+
+    def build_physical_segment_problem(
+        self, cuts: tuple[str, ...] | None = None,
+    ):
+        """Build physical DP over automatic or explicitly selected value cuts."""
+        return self._build_physical_partition(
+            self.partition(cuts), "segment"
+        )
+
+    def _build_physical_partition(self, partition, prefix):
         legacy_problem, _legacy_cost = self._problem_from_partition(
-            partition, "kernel"
+            partition, prefix
         )
         from ...physical_domain import (
             EnumeratedPhysicalPlacementDomainProvider,

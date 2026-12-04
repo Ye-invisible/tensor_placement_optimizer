@@ -5,6 +5,7 @@ from dataclasses import replace
 from tensor_placement_optimizer.backends.mimic_placed_block import MimicPlacedBlockCostModel, MimicCustodyHandle
 from tensor_placement_optimizer.io import parse_problem
 from tensor_placement_optimizer.model import Placement
+from tensor_placement_optimizer.model import PhysicalKernelCostResult
 from tensor_placement_optimizer.physical_dp import optimize_physical_placements
 
 
@@ -29,6 +30,69 @@ class LegacyCost:
 
 
 class SearchAccelerationTests(unittest.TestCase):
+    def test_layer_statistics_and_uncached_default_preserve_full_path(self):
+        model = MimicPlacedBlockCostModel(self.values, seed=42)
+        layers = []
+        result = optimize_physical_placements(
+            self.problem, self.domains, model, layer_statistics=layers
+        )
+        cached = optimize_physical_placements(
+            self.problem, self.domains, MimicPlacedBlockCostModel(self.values, seed=42),
+            cost_cache_size=1024,
+        )
+        self.assertEqual(result.decisions, cached.decisions)
+        self.assertEqual([d.kernel_id for d in result.decisions], ['h', 't', 'y'])
+        self.assertEqual(sum(d.latency_ns for d in result.decisions), result.total_latency_ns)
+        self.assertEqual(result.stats.cost_cache_hits, 0)
+        self.assertEqual(len(layers), 3)
+        self.assertEqual(layers[1]['live_after'], ['h', 't'])
+        self.assertEqual(layers[-1]['live_after'], ['y'])
+        self.assertEqual(sum(row['cost_queries'] for row in layers), result.stats.cost_queries)
+        self.assertEqual(sum(row['merged'] for row in layers), result.stats.merged_states)
+        for row in layers:
+            self.assertTrue(row['completed'])
+            self.assertGreaterEqual(row['elapsed_seconds'], row['evaluation_seconds'])
+
+    def test_partial_layer_statistics_survive_backend_timeout(self):
+        class InterruptedCost:
+            def evaluate_fixed_inputs(self, *args):
+                raise TimeoutError('interrupted evaluation')
+
+        layers = []
+        with self.assertRaises(TimeoutError):
+            optimize_physical_placements(
+                self.problem, self.domains, InterruptedCost(), layer_statistics=layers
+            )
+        self.assertEqual(len(layers), 1)
+        self.assertFalse(layers[0]['completed'])
+        self.assertEqual(layers[0]['cost_queries'], 1)
+        self.assertEqual(layers[0]['returned_candidates'], 0)
+        self.assertEqual(layers[0]['retained_states'], 0)
+
+    def test_upper_bound_rejects_candidate_before_artifact_update(self):
+        problem = replace(self.problem, kernels=self.problem.kernels[:1],
+                          graph_outputs=('h',), required_output_placements=())
+        owner = self
+
+        class Cost:
+            def evaluate_fixed_inputs(self, *args):
+                return (
+                    PhysicalKernelCostResult(True, 100, (('h', owner.p1),), (('h', 'expensive'),)),
+                    PhysicalKernelCostResult(True, 5, (('h', owner.p0),), (('h', 'cheap'),)),
+                )
+
+            def update_artifacts(self, **kwargs):
+                owner.assertEqual(kwargs['result_artifacts'], {'h': 'cheap'})
+                return {}
+
+        layers = []
+        result = optimize_physical_placements(
+            problem, self.domains, Cost(), upper_bound_ns=5, layer_statistics=layers
+        )
+        self.assertEqual(result.total_latency_ns, 5)
+        self.assertEqual(result.stats.bound_pruned_labels, 2)
+        self.assertEqual(layers[0]['bound_pruned'], 2)
+
     def test_placement_cached_hash_preserves_value_identity(self):
         placement = Placement.from_dict({
             'backend': 'physical', 'kind': 'tensor',
@@ -67,7 +131,9 @@ class SearchAccelerationTests(unittest.TestCase):
             original = MimicPlacedBlockCostModel(self.values, seed=seed)
             expected = optimize_physical_placements(self.problem, self.domains, LegacyCost(original))
             model = MimicPlacedBlockCostModel(self.values, seed=seed)
-            actual = optimize_physical_placements(self.problem, self.domains, model)
+            actual = optimize_physical_placements(
+                self.problem, self.domains, model, cost_cache_size=1024
+            )
             self.assertEqual(actual.total_latency_ns, expected.total_latency_ns)
             self.assertEqual(actual.decisions, expected.decisions)
             self.assertLessEqual(actual.stats.cost_queries, expected.stats.cost_queries)

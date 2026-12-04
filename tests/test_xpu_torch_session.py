@@ -12,6 +12,43 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @unittest.skipUnless(importlib.util.find_spec("torch"), "Torch is optional")
 class XpuTorchSessionTests(unittest.TestCase):
+    def test_automatic_physical_segmentation_uses_cut_policy(self):
+        import sys
+        from tensor_placement_optimizer.backends.xpu import XpuOptimizationSession
+        from tensor_placement_optimizer.request import parse_optimization_request
+
+        sys.path.insert(0, str(ROOT / "examples"))
+        from export_real_blocks_pt2 import CASES, export_case
+
+        with tempfile.TemporaryDirectory() as directory:
+            for case in CASES:
+                path = export_case(case, directory)
+                session = XpuOptimizationSession.from_request(
+                    parse_optimization_request({
+                        "schema_version": 2,
+                        "source": str(path),
+                        "hardware": "A4E",
+                    }),
+                    source_root=ROOT / "third_party" / "xpu-simulator",
+                )
+                partition = session.partition()
+                problem, _domains, _provider = (
+                    session.build_physical_segment_problem()
+                )
+                self.assertEqual(
+                    len(problem.kernels), len(partition.stages)
+                )
+                self.assertEqual(
+                    len(problem.kernels),
+                    len(session.recommended_cuts) + 1,
+                )
+                if case.name in {
+                    "residual_add_rmsnorm",
+                    "mla_q_kv_a_projection",
+                }:
+                    self.assertEqual(session.recommended_cuts, ())
+                    self.assertEqual(len(problem.kernels), 1)
+
     def test_explicit_projection_boundary_groups_sibling_slices(self):
         import sys
         from tensor_placement_optimizer.backends.xpu import XpuOptimizationSession

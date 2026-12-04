@@ -222,10 +222,6 @@ class XpuPlacedBlockProvider:
             kernel, tensors, inventory, artifacts, selected, required_outputs=required
         )
 
-    def query_cache_key(self, kernel, inventory, artifacts, selected):
-        # XPU feasibility and returned custody can depend on the entire inventory.
-        return self.state_signature(inventory, artifacts), tuple(sorted(selected.items()))
-
     @property
     def statistics(self):
         return {
