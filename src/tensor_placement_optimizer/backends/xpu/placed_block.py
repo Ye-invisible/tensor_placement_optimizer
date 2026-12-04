@@ -48,6 +48,7 @@ class XpuPlacedBlockProvider:
     def evaluate_fixed_inputs(
         self, kernel, tensors, current_inventory, current_artifacts,
         selected_input_placements,
+        *, required_outputs=None,
     ):
         try:
             segment_index = dict(kernel.attributes)["segment_index"]
@@ -72,6 +73,7 @@ class XpuPlacedBlockProvider:
                 tuple(
                     encoded
                     for placement in self._domains.placements_for(tensors[name])
+                    if not required_outputs or name not in required_outputs or placement == required_outputs[name]
                     for encoded in (self._try_encode(placement),)
                     if encoded is not None
                 )
@@ -214,6 +216,15 @@ class XpuPlacedBlockProvider:
             kernel, tensors, current_inventory, current_artifacts,
             {name: current_inventory[name] for name in kernel.inputs},
         )
+
+    def evaluate_constrained_inputs(self, kernel, tensors, inventory, artifacts, selected, required):
+        return self.evaluate_fixed_inputs(
+            kernel, tensors, inventory, artifacts, selected, required_outputs=required
+        )
+
+    def query_cache_key(self, kernel, inventory, artifacts, selected):
+        # XPU feasibility and returned custody can depend on the entire inventory.
+        return self.state_signature(inventory, artifacts), tuple(sorted(selected.items()))
 
     @property
     def statistics(self):

@@ -122,10 +122,20 @@ class MimicPlacedBlockSession:
         source_inventory: Mapping[str, SourceInventoryEntry],
         requested_inputs: Mapping[str, Placement],
         requested_outputs: Mapping[str, Placement] | None = None,
+        *, output_filter: Mapping[str, Placement] | None = None,
     ) -> tuple[PlacedBlockCostResult, ...]:
         kernel = self.block.kernel
         _validate_request(kernel, self.hardware_reference, source_inventory,
                           requested_inputs, requested_outputs)
+        if output_filter:
+            if requested_outputs is not None:
+                raise InvalidPlacementRequest("output filter requires a frontier request")
+            for name, placement in output_filter.items():
+                domain = self.hardware_reference.placements_by_tensor.get(name, ())
+                if name not in kernel.outputs or placement not in domain:
+                    raise InvalidPlacementRequest("invalid output frontier filter")
+        # Filtering restricts enumeration without changing a candidate's seeded
+        # cost, retained custody, or evidence relative to the original frontier.
         request_key = _stable_bytes((
             ("schema", "mimic-placed-block-v1"),
             ("seed", self.hardware_reference.seed),
@@ -154,9 +164,16 @@ class MimicPlacedBlockSession:
                 ),),
             ),)
         else:
-            frontier = _output_frontier(
-                kernel, self.hardware_reference, requested_outputs
-            )
+            if output_filter:
+                frontier = product(*(
+                    (output_filter[name],) if name in output_filter
+                    else self.hardware_reference.placements_by_tensor[name]
+                    for name in kernel.outputs
+                ))
+            else:
+                frontier = _output_frontier(
+                    kernel, self.hardware_reference, requested_outputs
+                )
             results = tuple(self._make_result(
                 source_inventory, requested_inputs, outputs, request_key, evidence
             ) for outputs in frontier)
@@ -218,7 +235,8 @@ class MimicPlacedBlockCostModel:
                 for record in session.records]
 
     def evaluate_fixed_inputs(self, kernel, tensors, current_inventory,
-                              current_artifacts, selected_input_placements):
+                              current_artifacts, selected_input_placements,
+                              *, required_outputs=None):
         session = self._sessions.get(kernel.id)
         if session is None:
             session = open_placed_block(
@@ -234,7 +252,19 @@ class MimicPlacedBlockCostModel:
             source_inventory=source,
             requested_inputs=selected_input_placements,
             requested_outputs=None,
+            output_filter=required_outputs,
         ))
+
+    def evaluate_constrained_inputs(self, kernel, tensors, inventory, artifacts, selected, required):
+        return self.evaluate_fixed_inputs(
+            kernel, tensors, inventory, artifacts, selected, required_outputs=required
+        )
+
+    def query_cache_key(self, kernel, inventory, artifacts, selected):
+        return (
+            tuple((name, inventory[name], artifacts.get(name)) for name in kernel.inputs),
+            tuple(sorted(selected.items())),
+        )
 
     def state_signature(self, placements, artifacts):
         return (tuple(sorted(placements.items())), tuple(sorted(

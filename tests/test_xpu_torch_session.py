@@ -12,6 +12,40 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @unittest.skipUnless(importlib.util.find_spec("torch"), "Torch is optional")
 class XpuTorchSessionTests(unittest.TestCase):
+    def test_explicit_projection_boundary_groups_sibling_slices(self):
+        import sys
+        from tensor_placement_optimizer.backends.xpu import XpuOptimizationSession
+        from tensor_placement_optimizer.request import parse_optimization_request
+
+        sys.path.insert(0, str(ROOT / "examples"))
+        from export_real_blocks_pt2 import CASES, export_case
+
+        case = next(case for case in CASES if case.name == "mla_q_kv_a_projection")
+        with tempfile.TemporaryDirectory() as directory:
+            path = export_case(case, directory)
+            session = XpuOptimizationSession.from_request(
+                parse_optimization_request({
+                    "schema_version": 2, "source": str(path), "hardware": "A4E",
+                }),
+                source_root=ROOT / "third_party" / "xpu-simulator",
+            )
+            default, _, _ = session.build_physical_kernel_cut_problem()
+            grouped, _, _ = session.build_physical_kernel_cut_problem(
+                isolated_operations=frozenset({"matmul/contract"})
+            )
+            self.assertEqual(len(default.kernels), 4)
+            self.assertEqual(len(grouped.kernels), 2)
+            self.assertEqual(grouped.kernels[0].outputs, ("matmul",))
+            self.assertEqual(grouped.kernels[1].inputs, ("matmul",))
+            self.assertEqual(grouped.kernels[1].outputs, default.graph_outputs)
+            self.assertEqual(grouped.graph_outputs, default.graph_outputs)
+            from xpu_roofline.contracts import UnsupportedCapability
+
+            with self.assertRaises(UnsupportedCapability):
+                session.build_physical_kernel_cut_problem(
+                    isolated_operations=frozenset({"missing-operation"})
+                )
+
     def test_pinned_dense_ffn_intake_and_cut_discovery(self):
         from tensor_placement_optimizer.backends.xpu import XpuOptimizationSession
 

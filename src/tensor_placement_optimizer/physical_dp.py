@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import OrderedDict
 from dataclasses import dataclass, replace
 from itertools import product
 from typing import Mapping, Protocol
@@ -50,8 +51,11 @@ def optimize_physical_placements(
     *,
     max_labels_per_stage: int | None = None,
     upper_bound_ns: int | None = None,
+    cost_cache_size: int = 1024,
 ) -> PhysicalOptimizationResult:
     """Exact layered DP over per-tensor physical input placement domains."""
+    if type(cost_cache_size) is not int or cost_cache_size < 0:
+        raise ValueError("cost_cache_size must be a nonnegative integer")
     if (max_labels_per_stage is not None
             and (type(max_labels_per_stage) is not int
                  or max_labels_per_stage <= 0)):
@@ -82,6 +86,10 @@ def optimize_physical_placements(
     last_use = _last_use(problem)
     last_consumer = _last_consumer(problem)
     required_outputs = dict(problem.required_output_placements)
+    domain_sets = {name: frozenset(values) for name, values in domain_cache.items()}
+    constrained_evaluate = getattr(cost_model, "evaluate_constrained_inputs", None)
+    query_key = getattr(cost_model, "query_cache_key", None)
+    cache_hits = 0
     input_combinations = cost_queries = infeasible = feasible = merged = pruned = 0
     peak_labels = 1
     bound_pruned = constraint_pruned = 0
@@ -89,6 +97,11 @@ def optimize_physical_placements(
 
     for index, kernel in enumerate(problem.kernels):
         next_labels = {}
+        query_cache = OrderedDict()
+        frozen_outputs = {
+            name: required_outputs[name] for name in kernel.outputs
+            if name in required_outputs and last_consumer.get(name, -1) <= index
+        }
         input_domains = tuple(domain_cache[tensor_id] for tensor_id in kernel.inputs)
         for label in labels.values():
             current = dict(label.state)
@@ -101,10 +114,28 @@ def optimize_physical_placements(
             for selected_values in product(*input_domains):
                 input_combinations += 1
                 selected = dict(zip(kernel.inputs, selected_values, strict=True))
-                cost_queries += 1
-                results = cost_model.evaluate_fixed_inputs(
-                    kernel, tensors, current, artifacts, selected
-                )
+                key = None
+                if query_key is not None and cost_cache_size:
+                    key = query_key(kernel, current, artifacts, selected)
+                if key is not None and key in query_cache:
+                    results = query_cache[key]
+                    query_cache.move_to_end(key)
+                    cache_hits += 1
+                else:
+                    cost_queries += 1
+                    if frozen_outputs and constrained_evaluate is not None:
+                        results = constrained_evaluate(
+                            kernel, tensors, current, artifacts, selected, frozen_outputs
+                        )
+                    else:
+                        results = cost_model.evaluate_fixed_inputs(
+                            kernel, tensors, current, artifacts, selected
+                        )
+                    if (key is not None and isinstance(results, tuple)
+                            and any(result.feasible for result in results)):
+                        query_cache[key] = results
+                        if len(query_cache) > cost_cache_size:
+                            query_cache.popitem(last=False)
                 if not isinstance(results, tuple) or not results:
                     raise ValueError(
                         "cost model must return a nonempty tuple of results"
@@ -126,7 +157,7 @@ def optimize_physical_placements(
                             f"cost model returned invalid outputs for {kernel.id!r}"
                         )
                     if any(
-                        placement not in domain_cache[tensor_id]
+                        placement not in domain_sets[tensor_id]
                         for tensor_id, placement in outputs.items()
                     ):
                         raise ValueError(
@@ -142,7 +173,7 @@ def optimize_physical_placements(
                             f"the inputs of {kernel.id!r}"
                         )
                     if any(
-                        placement not in domain_cache[tensor_id]
+                        placement not in domain_sets[tensor_id]
                         for tensor_id, placement in retained_inputs.items()
                     ):
                         raise ValueError(
@@ -276,6 +307,7 @@ def optimize_physical_placements(
         PhysicalOptimizationStats(
             input_combinations, cost_queries, infeasible, feasible, merged,
             peak_labels, pruned, bound_pruned, constraint_pruned,
+            cache_hits,
         ),
         tuple(dict.fromkeys(diagnostics)),
     )

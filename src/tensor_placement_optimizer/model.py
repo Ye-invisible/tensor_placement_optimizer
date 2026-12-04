@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Any, Mapping
 
 
@@ -34,6 +35,17 @@ class Placement:
     backend: str
     kind: str
     attributes: FrozenValue = ()
+
+    @cached_property
+    def _cached_hash(self) -> int:
+        return hash((self.backend, self.kind, self.attributes))
+
+    def __hash__(self) -> int:
+        return self._cached_hash
+
+    def __getstate__(self):
+        # Python hashes are process-specific and must be rebuilt after unpickling.
+        return {"backend": self.backend, "kind": self.kind, "attributes": self.attributes}
 
     @classmethod
     def from_dict(cls, value: Mapping[str, Any]) -> "Placement":
@@ -217,6 +229,7 @@ class PhysicalOptimizationStats:
     pruned_labels: int = 0
     bound_pruned_labels: int = 0
     constraint_pruned_labels: int = 0
+    cost_cache_hits: int = 0
 
 
 @dataclass(frozen=True)

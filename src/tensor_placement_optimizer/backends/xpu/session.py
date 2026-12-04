@@ -148,19 +148,23 @@ class XpuOptimizationSession:
     def build_optimization_problem(self, cuts: tuple[str, ...] | None = None):
         return self._problem_from_partition(self.partition(cuts), "segment")
 
-    def kernel_partition(self):
+    def kernel_partition(self, *, isolated_operations: frozenset[str] | None = None):
         from xpu_roofline.application.card_stage_partition import (
             partition_torch_operation_stages,
         )
 
-        return partition_torch_operation_stages(self.source)
+        return partition_torch_operation_stages(
+            self.source, isolated_operations=isolated_operations
+        )
 
     def build_kernel_cut_problem(self):
         return self._problem_from_partition(self.kernel_partition(), "kernel")
 
-    def build_physical_kernel_cut_problem(self):
+    def build_physical_kernel_cut_problem(
+        self, *, isolated_operations: frozenset[str] | None = None
+    ):
         """Build the new physical-placement DP over XPU-imported PT2 stages."""
-        partition = self.kernel_partition()
+        partition = self.kernel_partition(isolated_operations=isolated_operations)
         legacy_problem, _legacy_cost = self._problem_from_partition(
             partition, "kernel"
         )

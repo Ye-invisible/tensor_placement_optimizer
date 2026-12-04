@@ -44,7 +44,14 @@ def main(argv=None):
         default="full",
     )
     parser.add_argument("--output")
+    parser.add_argument("--beam-width", type=int)
+    parser.add_argument(
+        "--isolate-operation", action="append", dest="isolated_operations",
+        help="Isolate this imported operation ID; group adjacent remaining operations. Repeat for multiple IDs.",
+    )
     args = parser.parse_args(argv)
+    if args.beam_width is not None and args.beam_width <= 0:
+        parser.error("--beam-width must be a positive integer")
 
     source = Path(args.source).resolve()
     request = parse_optimization_request({
@@ -56,7 +63,10 @@ def main(argv=None):
         request, source_root=Path(args.xpu_root).resolve()
     )
     problem, all_domains, cost_model = (
-        session.build_physical_kernel_cut_problem()
+        session.build_physical_kernel_cut_problem(
+            isolated_operations=(frozenset(args.isolated_operations)
+                                 if args.isolated_operations is not None else None)
+        )
     )
     allowed = {
         "full": ("global-dram", "core0-rsram", "all-core-rsram"),
@@ -72,6 +82,13 @@ def main(argv=None):
         "source": str(source),
         "hardware": args.hardware,
         "placement_set": args.placement_set,
+        "search_mode": "beam" if args.beam_width else "exact",
+        "beam_width": args.beam_width,
+        "isolated_operations": args.isolated_operations,
+        "kernels": [
+            {"id": kernel.id, "inputs": list(kernel.inputs), "outputs": list(kernel.outputs)}
+            for kernel in problem.kernels
+        ],
         "kernel_count": len(problem.kernels),
         "tensor_domain_sizes": {
             tensor.id: len(domains.placements_for(tensor))
@@ -79,7 +96,12 @@ def main(argv=None):
         },
     }
     try:
-        result = optimize_physical_placements(problem, domains, cost_model)
+        result = optimize_physical_placements(
+            problem,
+            domains,
+            cost_model,
+            max_labels_per_stage=args.beam_width,
+        )
     except Exception as exc:
         payload = {
             **common,
@@ -121,6 +143,7 @@ def main(argv=None):
     }
     encoded = json.dumps(payload, indent=2) + "\n"
     if args.output:
+        Path(args.output).parent.mkdir(parents=True, exist_ok=True)
         Path(args.output).write_text(encoded, encoding="utf-8")
     else:
         print(encoded, end="")
