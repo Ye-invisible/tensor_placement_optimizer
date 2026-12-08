@@ -73,6 +73,7 @@ Compare all three exact search modes on the real two-segment fixture:
 ```bash
 PYTHONPATH=src .venv-pt2/bin/python scripts/run_transition_pruning_case.py \
   artifacts/tiny_dense_ffn.pt2 \
+  --placement-set core0 \
   --output /tmp/tiny_dense_ffn_transition_report.json
 ```
 

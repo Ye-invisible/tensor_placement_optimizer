@@ -21,6 +21,11 @@ def main(argv=None):
     parser.add_argument("source", type=Path)
     parser.add_argument("--xpu-root", type=Path, default=Path("third_party/xpu-simulator"))
     parser.add_argument("--hardware", default="A4E")
+    parser.add_argument(
+        "--placement-set",
+        choices=("full", "dram-only", "core0", "distributed"),
+        default="core0",
+    )
     parser.add_argument("--timeout-seconds", type=int, default=120)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
@@ -43,7 +48,7 @@ def main(argv=None):
             ["git", "rev-parse", "HEAD"], cwd=args.xpu_root, text=True
         ).strip(),
         "segmentation": "automatic",
-        "placement_set": "core0",
+        "placement_set": args.placement_set,
         "recommended_cuts": list(session.recommended_cuts),
         "runs": [],
     }
@@ -56,9 +61,13 @@ def main(argv=None):
             ("trans_and_baseline_exact", True, True),
         ):
             problem, all_domains, cost_model = session.build_physical_segment_problem()
-            domains = FilteredPhysicalPlacementDomainProvider(
-                all_domains, ("global-dram", "core0-rsram")
-            )
+            allowed = {
+                "full": ("global-dram", "core0-rsram", "all-core-rsram"),
+                "dram-only": ("global-dram",),
+                "core0": ("global-dram", "core0-rsram"),
+                "distributed": ("global-dram", "all-core-rsram"),
+            }[args.placement_set]
+            domains = FilteredPhysicalPlacementDomainProvider(all_domains, allowed)
             cost_model = cost_model.for_placement_domains(domains)
             layers = []
             started = perf_counter()
