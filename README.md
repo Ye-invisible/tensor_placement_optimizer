@@ -68,6 +68,14 @@ PYTHONPATH=src .venv-pt2/bin/python scripts/run_physical_pt2_experiment.py \
 full placed-block evaluation. `--mapping-baseline-pruning` compares it with
 identity mapping costs for the same input placement group.
 
+Compare all three exact search modes on the real two-segment fixture:
+
+```bash
+PYTHONPATH=src .venv-pt2/bin/python scripts/run_transition_pruning_case.py \
+  artifacts/tiny_dense_ffn.pt2 \
+  --output /tmp/tiny_dense_ffn_transition_report.json
+```
+
 ## Design Notes
 
 - [PT2 segmentation and placement design](docs/pt2_segment_placement_design.md)
