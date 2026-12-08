@@ -55,11 +55,11 @@ PYTHONPATH=src .venv-pt2/bin/python -m unittest discover -s tests -v
 PYTHONPATH=src .venv-pt2/bin/python -m tensor_placement_optimizer.cli \
   examples/xpu_dense_ffn_request.yaml \
   --xpu-root third_party/xpu-simulator \
-  --placement-set core0
+  --placement-set full
 
 PYTHONPATH=src .venv-pt2/bin/python scripts/run_physical_pt2_experiment.py \
   artifacts/tiny_dense_ffn.pt2 \
-  --placement-set core0 \
+  --placement-set full \
   --transition-preselection \
   --mapping-baseline-pruning
 ```
@@ -73,7 +73,7 @@ Compare all three exact search modes on the real two-segment fixture:
 ```bash
 PYTHONPATH=src .venv-pt2/bin/python scripts/run_transition_pruning_case.py \
   artifacts/tiny_dense_ffn.pt2 \
-  --placement-set core0 \
+  --placement-set full \
   --output /tmp/tiny_dense_ffn_transition_report.json
 ```
 
@@ -84,3 +84,5 @@ PYTHONPATH=src .venv-pt2/bin/python scripts/run_transition_pruning_case.py \
 - [Physical placement, compute placement, and delivery](docs/physical_compute_search_order.md)
 - [Transition preselection](docs/transition_preselection.md)
 - [Mimic validation](docs/mimic_placed_block_dp_validation_zh.md)
+
+真实输入和可直接运行的请求见 [真实输入目录](examples/real_inputs/README.md)。CLI 和 physical experiment 默认开启 transition preselection、mapping baseline pruning，使用 full placement 和 exact 搜索。

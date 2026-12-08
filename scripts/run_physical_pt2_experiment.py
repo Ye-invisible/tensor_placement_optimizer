@@ -11,6 +11,7 @@ from tensor_placement_optimizer.physical_domain import (
     FilteredPhysicalPlacementDomainProvider,
 )
 from tensor_placement_optimizer.physical_dp import optimize_physical_placements
+from tensor_placement_optimizer.model import thaw
 from tensor_placement_optimizer.request import parse_optimization_request
 
 
@@ -28,10 +29,10 @@ def main(argv=None):
     )
     parser.add_argument("--output")
     parser.add_argument("--beam-width", type=int)
-    parser.add_argument("--transition-preselection", action="store_true")
+    parser.add_argument("--transition-preselection", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument(
         "--mapping-baseline-pruning",
-        action="store_true",
+        action=argparse.BooleanOptionalAction, default=True,
         help=("Use identity mapping costs with transition lower bounds to "
               "prefilter Cartesian input candidates."),
     )

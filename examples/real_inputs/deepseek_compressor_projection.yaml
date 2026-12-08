@@ -1,0 +1,3 @@
+schema_version: 2
+source: ../../artifacts/deepseek_glm_inputs/deepseek_compressor_projection.pt2
+hardware: A4E

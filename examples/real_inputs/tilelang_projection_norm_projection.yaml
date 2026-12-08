@@ -1,0 +1,3 @@
+schema_version: 2
+source: ../../artifacts/tilelang_projection_norm_projection.pt2
+hardware: A4E

@@ -1,0 +1,3 @@
+schema_version: 2
+source: ../../artifacts/deepseek_glm_inputs/glm52_dense_ffn.pt2
+hardware: A4E

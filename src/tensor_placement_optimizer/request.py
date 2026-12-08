@@ -108,7 +108,7 @@ def parse_optimization_request(
         ),
     )
 
-    mode = advanced.get("search_mode", "auto")
+    mode = advanced.get("search_mode", "exact")
     if mode not in {"auto", "exact", "beam"}:
         raise ValueError("advanced.search_mode must be auto, exact, or beam")
     beam_width = advanced.get("beam_width")

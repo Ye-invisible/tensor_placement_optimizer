@@ -28,8 +28,8 @@ def main(argv: list[str] | None = None) -> int:
         default="full",
     )
     parser.add_argument("--beam-width", type=int)
-    parser.add_argument("--transition-preselection", action="store_true")
-    parser.add_argument("--mapping-baseline-pruning", action="store_true")
+    parser.add_argument("--transition-preselection", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--mapping-baseline-pruning", action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args(argv)
     if args.beam_width is not None and args.beam_width <= 0:
         parser.error("--beam-width must be a positive integer")
