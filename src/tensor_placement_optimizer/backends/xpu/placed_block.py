@@ -6,9 +6,9 @@ from dataclasses import dataclass
 from itertools import product
 from pathlib import Path
 
-from ...model import PhysicalKernelCostResult, Placement, freeze, thaw
+from ...model import PhysicalKernelCostResult, Placement, TransitionCostEstimate, freeze, thaw
 from ...physical_domain import EnumeratedPhysicalPlacementDomainProvider
-from .cost_model import XpuBackendConfig
+from .config import XpuBackendConfig
 
 
 @dataclass(frozen=True)
@@ -44,6 +44,30 @@ class XpuPlacedBlockProvider:
 
     def for_placement_domains(self, placement_domains):
         return type(self)(self.config, self._segments, placement_domains)
+
+    def estimate_transition(self, kernel, tensors, current_inventory, current_artifacts, selected):
+        session = self._session(dict(kernel.attributes)["segment_index"])
+        estimator = getattr(session, "estimate_transition", None)
+        if estimator is None:
+            return TransitionCostEstimate("unknown", reason="XPU revision has no transition estimator")
+        requested = {name: self._encode(placement).xpu for name, placement in selected.items()}
+        requested.update({
+            name: self._encode(current_inventory[name]).xpu
+            for name in session.input_views
+            if name not in requested and name in current_inventory
+        })
+        inventory = self._source_inventory(
+            session, tensors, current_inventory, current_artifacts, requested
+        )
+        estimate = estimator(source_inventory=inventory, requested_inputs=requested)
+        # The DP uses integer ns. Rounding down preserves the lower-bound guarantee.
+        bound = None
+        if estimate.status == "supported":
+            value = estimate.lower_bound_ns
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+                raise ValueError("XPU returned an invalid transition lower bound")
+            bound = math.floor(value)
+        return TransitionCostEstimate(estimate.status, bound, estimate.reason)
 
     def evaluate_fixed_inputs(
         self, kernel, tensors, current_inventory, current_artifacts,
@@ -122,15 +146,19 @@ class XpuPlacedBlockProvider:
                 if name not in requested_outputs and name in current_inventory
             })
             try:
+                candidate_options = {"max_candidates": None} if hasattr(session, "estimate_transition") else {}
                 evaluated = session.evaluate(
                     source_inventory=source_inventory,
                     requested_inputs=requested_inputs,
                     requested_outputs=requested_outputs,
+                    **candidate_options,
                 )
             except self._candidate_errors() as exc:
                 self._record_rejection(str(exc))
                 rejected.append(str(exc))
                 continue
+            except TimeoutError:
+                raise
             except Exception as exc:
                 self._backend_candidate_errors += 1
                 internal_errors.append((

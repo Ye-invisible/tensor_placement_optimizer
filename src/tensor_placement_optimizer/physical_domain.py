@@ -1,16 +1,42 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import product
 from math import prod
 
-from .axis_space import AxisPlacement, enumerate_axis_placements
-from .model import Placement, TensorSpec, freeze
+from .model import Placement, TensorSpec, freeze, thaw
 
 
 _DTYPE_BYTES = {
     "bool": 1, "int8": 1, "uint8": 1, "fp16": 2, "bf16": 2,
     "int32": 4, "fp32": 4,
 }
+
+
+@dataclass(frozen=True)
+class _AxisBinding:
+    physical_axis: str
+    tensor_axis: int
+
+
+@dataclass(frozen=True)
+class _AxisPlacement:
+    bindings: tuple[_AxisBinding, ...] = ()
+
+
+def _enumerate_axis_placements(
+    tensor_rank: int, physical_axes: tuple[str, ...],
+) -> tuple[_AxisPlacement, ...]:
+    return tuple(
+        _AxisPlacement(tuple(
+            _AxisBinding(physical_axis, tensor_axis)
+            for physical_axis, tensor_axis in zip(
+                physical_axes, targets, strict=True
+            )
+            if tensor_axis is not None
+        ))
+        for targets in product((None, *range(tensor_rank)), repeat=len(physical_axes))
+    )
 
 
 @dataclass(frozen=True)
@@ -69,7 +95,7 @@ class HardwarePlacementDomain:
 class PhysicalPlacementFacts:
     placement: Placement
     storage_domain: str
-    axis_placement: AxisPlacement
+    axis_placement: _AxisPlacement
     replication_axes: tuple[str, ...]
     local_shape: tuple[tuple[str, int], ...]
     local_bytes: int
@@ -143,6 +169,52 @@ class EnumeratedPhysicalPlacementDomainProvider:
         return usage
 
 
+class FilteredPhysicalPlacementDomainProvider:
+    """Restrict a physical domain to declared storage domains."""
+
+    def __init__(
+        self,
+        source: EnumeratedPhysicalPlacementDomainProvider,
+        allowed_storage_domains: tuple[str, ...],
+    ) -> None:
+        self.source = source
+        self.allowed = frozenset(allowed_storage_domains)
+
+    def placements_for(self, tensor: TensorSpec) -> tuple[Placement, ...]:
+        return tuple(
+            placement
+            for placement in self.source.placements_for(tensor)
+            if thaw(placement.attributes)["storage_domain"] in self.allowed
+        )
+
+    def placement_fact(
+        self, tensor: TensorSpec, placement: Placement,
+    ) -> PhysicalPlacementFacts | None:
+        if placement not in self.placements_for(tensor):
+            return None
+        return self.source.placement_fact(tensor, placement)
+
+    def validate_live_state(
+        self,
+        tensors: dict[str, TensorSpec],
+        placements: dict[str, Placement],
+    ) -> bool:
+        return all(
+            placement in self.placements_for(tensors[tensor_id])
+            for tensor_id, placement in placements.items()
+        ) and self.source.validate_live_state(tensors, placements)
+
+    def capacity_by_domain(self) -> dict[str, int | None]:
+        return self.source.capacity_by_domain()
+
+    def usage_by_domain(
+        self,
+        tensors: dict[str, TensorSpec],
+        placements: dict[str, Placement],
+    ) -> dict[str, int]:
+        return self.source.usage_by_domain(tensors, placements)
+
+
 def enumerate_tensor_placements(
     tensor: TensorSpec,
     hardware: HardwarePlacementDomain,
@@ -156,7 +228,7 @@ def enumerate_tensor_placements(
     logical_extents = tuple(extent for _name, extent in tensor.shape)
     results = []
     for storage in hardware.storage_domains:
-        for axis_placement in enumerate_axis_placements(
+        for axis_placement in _enumerate_axis_placements(
             len(tensor.shape), storage.physical_axes
         ):
             shard_factors = [1] * len(tensor.shape)

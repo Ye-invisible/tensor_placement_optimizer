@@ -58,7 +58,7 @@ all-core RSRAM，row/col 共同线性切分 tensor axis 0
 flattened core=16 -> tensor axis 0
 ```
 
-当前明确拒绝：
+当前尚未形成完整端到端验证的状态包括：
 
 ```text
 仅 row 或仅 col 分片
@@ -66,10 +66,10 @@ row/col 分别切不同 tensor axes
 非 axis-0 分片
 partial value
 ASRAM/WSRAM
-任意 input placement conversion
 ```
 
-拒绝的候选返回 `feasible=False`，不会伪造 XPU cost。
+不支持的候选返回 `feasible=False`，不会伪造 XPU cost。XPU 可处理部分输入
+delivery/conversion，并通过 `estimate_transition` 提供必要转换成本下界。
 
 ## 当前执行方式
 
@@ -87,6 +87,5 @@ DP 不再枚举一个必须在 kernel 前完整 materialize 的目标输入 plac
 DRAM staging、SUMMA panel delivery 等是 kernel-local sub-op，由 XPU 放进同一次
 排程。需要跨 kernel 保留的转换，后续应作为独立 retained transition 建模。
 
-这是兼容当前未修改 XPU 的第一版接口。未来 XPU 若提供“输入 placement +
-输出 placement 可选”的统一查询，可以替换 adapter 内部枚举，不改变 physical
-DP。
+当前 XPU evaluate 仍以固定 output placement 调用。后端若提供自然 output
+frontier 查询，adapter 可以移除自己的 output-domain 笛卡尔积。

@@ -56,7 +56,8 @@ class TransitionPreselectionTests(unittest.TestCase):
             baseline=optimize_physical_placements(self.problem,self.domains,model())
             layers=[]
             selected=optimize_physical_placements(self.problem,self.domains,model(),
-                transition_preselection=True,upper_bound_ns=baseline.total_latency_ns,layer_statistics=layers)
+                transition_preselection=True,mapping_baseline_pruning=True,
+                upper_bound_ns=baseline.total_latency_ns,layer_statistics=layers)
             totals=[]
             for choices in product((self.a,self.b),repeat=4):
                 plan=(FixedPlacementStep('k0',(('x',choices[0]),),(('h',choices[1]),)),
@@ -138,6 +139,114 @@ class TransitionPreselectionTests(unittest.TestCase):
         self.assertEqual(result.total_latency_ns,5)
         self.assertEqual(result.stats.transition_pruned_queries,0)
         self.assertEqual(result.stats.cost_queries,2)
+
+    def test_identity_mapping_baseline_prefilters_cross_placement_requests(self):
+        problem = parse_problem({
+            'schema_version': 1,
+            'tensors': [
+                {'id': 'x', 'shape': {'M': 8}, 'dtype': 'bf16'},
+                {'id': 'h', 'shape': {'M': 8}, 'dtype': 'bf16'},
+                {'id': 'y', 'shape': {'M': 8}, 'dtype': 'bf16'},
+                {'id': 'z', 'shape': {'M': 8}, 'dtype': 'bf16'},
+            ],
+            'kernels': [
+                {'id': 'produce', 'operation': 'mimic', 'inputs': ['x'], 'outputs': ['h']},
+                {'id': 'consume', 'operation': 'mimic', 'inputs': ['h'], 'outputs': ['y']},
+                {'id': 'finish', 'operation': 'mimic', 'inputs': ['y'], 'outputs': ['z']},
+            ],
+            'graph_inputs': ['x'], 'graph_outputs': ['z'],
+            'initial_placements': {'x': self.a.to_dict()},
+        })
+        domains = Domains({
+            'x': (self.a,), 'h': (self.a, self.b), 'y': (self.a,),
+            'z': (self.a,),
+        })
+        owner = self
+
+        class Cost:
+            def estimate_transition(self, kernel, tensors, inventory, artifacts, selected):
+                if all(inventory[name] == placement for name, placement in selected.items()):
+                    return TransitionCostEstimate('supported', 0)
+                return TransitionCostEstimate('supported', 30)
+
+            def evaluate_fixed_inputs(self, kernel, tensors, current, artifacts, selected):
+                if kernel.id == 'produce':
+                    return (
+                        PhysicalKernelCostResult(True, 1, (('h', owner.a),)),
+                        PhysicalKernelCostResult(True, 1, (('h', owner.b),)),
+                    )
+                if kernel.id == 'consume':
+                    owner.assertEqual(selected['h'], current['h'])
+                    return (PhysicalKernelCostResult(True, 10, (('y', owner.a),)),)
+                return (PhysicalKernelCostResult(True, 10, (('z', owner.a),)),)
+
+        layers = []
+        result = optimize_physical_placements(
+            problem,
+            domains,
+            Cost(),
+            transition_preselection=True,
+            mapping_baseline_pruning=True,
+            layer_statistics=layers,
+        )
+        self.assertEqual(result.total_latency_ns, 21)
+        self.assertEqual(result.stats.mapping_baseline_hits, 2)
+        self.assertEqual(result.stats.mapping_baseline_pruned_queries, 2)
+        self.assertEqual(layers[1]['mapping_baseline_pruned'], 2)
+
+    def test_mapping_baseline_pruning_requires_transition_preselection(self):
+        with self.assertRaisesRegex(ValueError, 'requires transition_preselection'):
+            optimize_physical_placements(
+                self.problem,
+                self.domains,
+                MimicPlacedBlockCostModel(self.values),
+                mapping_baseline_pruning=True,
+            )
+
+    def test_identity_infeasible_input_group_skips_every_conversion_to_it(self):
+        problem = parse_problem({
+            'schema_version': 1,
+            'tensors': [
+                {'id': 'x', 'shape': {'M': 8}, 'dtype': 'bf16'},
+                {'id': 'h', 'shape': {'M': 8}, 'dtype': 'bf16'},
+                {'id': 'y', 'shape': {'M': 8}, 'dtype': 'bf16'},
+            ],
+            'kernels': [
+                {'id': 'produce', 'operation': 'mimic', 'inputs': ['x'], 'outputs': ['h']},
+                {'id': 'consume', 'operation': 'mimic', 'inputs': ['h'], 'outputs': ['y']},
+            ],
+            'graph_inputs': ['x'], 'graph_outputs': ['y'],
+            'initial_placements': {'x': self.a.to_dict()},
+        })
+        domains = Domains({'x': (self.a,), 'h': (self.a, self.b), 'y': (self.a,)})
+        owner = self
+        evaluated = []
+        estimated = []
+
+        class Cost:
+            def estimate_transition(self, kernel, tensors, inventory, artifacts, selected):
+                estimated.append((kernel.id, selected['h']))
+                return TransitionCostEstimate('supported', 1)
+
+            def evaluate_fixed_inputs(self, kernel, tensors, current, artifacts, selected):
+                evaluated.append((kernel.id, selected.get('h')))
+                if kernel.id == 'produce':
+                    return (
+                        PhysicalKernelCostResult(True, 1, (('h', owner.a),)),
+                        PhysicalKernelCostResult(True, 1, (('h', owner.b),)),
+                    )
+                if selected['h'] == owner.b:
+                    return (PhysicalKernelCostResult(False),)
+                return (PhysicalKernelCostResult(True, 1, (('y', owner.a),)),)
+
+        result = optimize_physical_placements(
+            problem, domains, Cost(), transition_preselection=True,
+            mapping_baseline_pruning=True,
+        )
+        self.assertEqual(result.total_latency_ns, 2)
+        self.assertEqual(result.stats.mapping_identity_infeasible_pruned_queries, 1)
+        self.assertNotIn(('consume', owner.b), estimated)
+        self.assertEqual(evaluated.count(('consume', owner.b)), 1)
 
 
 if __name__=='__main__':

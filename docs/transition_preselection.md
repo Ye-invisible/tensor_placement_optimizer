@@ -1,6 +1,7 @@
 # 转换成本预选与 identity-first DP
 
-本分支基于 `eff22a5`，实现 issue #48 的调用侧实验和 mimic 接口。XPU 正式后端尚未提供该接口，本分支不修改其成本或调度实现。
+本分支通过 XPU `teams/milestone@caba33d3` 的 `estimate_transition` 接口，在
+physical DP 中执行转换成本预选。mimic 使用同一协议验证 DP 剪枝行为。
 
 ## 接口
 
@@ -19,6 +20,14 @@ session.estimate_transition(source_inventory=source, requested_inputs=target)
 非identity请求先询问转换下界L。如果前缀累计成本g与L之和严格大于完整路径上界U，跳过完整evaluate。相等的候选继续求值。最后一层中的可行完整返回可以更新U，identity路径因此先为该层建立完整方案上界。中间层不根据“相同输出placement”推断完整状态等价，依然以XPU返回的placement/custody签名合并。
 
 此版没有新增目标状态预测接口。因此 `g+L >= U(s')` 的任意中间层同状态提前支配判断尚未实现；只能在可确认完整路径上界的范围内安全筛选。没有外部完整上界时，中间层执行identity-first并检查转换可行性，直到最后一层才能利用新发现的完整路径上界。identity不可行不等于整层不可行，其余转换候选仍然枚举。
+
+## Identity mapping baseline 预筛选
+
+`mapping_baseline_pruning=True` 在同一层的 identity pass 后，按完整输入 placement 组缓存已观察到的最低 mapping 时间。之后笛卡尔积中的 `(source input group, requested input group)` 先取转换下界 `L`，再取 source 与 requested input group 的 identity baseline `B_source` 和 `B_requested`。若 `L + B_requested > B_source`，跳过完整 XPU 请求。
+
+identity pass 对某个 requested input group 没有返回任何可行 mapping 时，将其标为 mapping-infeasible。所有指向这个 requested input group 的转换请求也跳过完整 XPU，因为转换只改变 source 到 requested placement 的交付，不能使该 placement 下不可行的 mapping 变为可行。
+
+该过滤要求后端满足分解合同：给定相同 requested input placement 与 output placement 时，mapping latency、produced output placement 与 custody 与 source inventory 无关；source inventory 只影响 conversion 的可行性和转换成本。满足该合同后，identity 结果就是转换后同一 mapping 的精确 mapping 成本，过滤保留 exact 最优。默认关闭，实验入口以 `--mapping-baseline-pruning` 显式启用，并要求同时给出 `--transition-preselection`。
 
 未启用预选、或后端没有estimate_transition时，沿用原请求顺序。预选与查询缓存分别控制，实验均关闭查询缓存。
 

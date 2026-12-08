@@ -206,7 +206,7 @@ class XpuPlacedBlockProviderTests(unittest.TestCase):
             backend.statistics["capacity_lower_bound_pruned"], 11
         )
 
-    def test_one_xpu_candidate_error_does_not_hide_a_feasible_output(self):
+    def test_side_inventory_does_not_hide_a_feasible_output(self):
         tensors = {
             tensor.id: tensor for tensor in (
                 TensorSpec("x", (("M", 128), ("K", 512)), "bf16"),
@@ -266,11 +266,9 @@ class XpuPlacedBlockProviderTests(unittest.TestCase):
                 for result in feasible
             },
         )
-        self.assertGreaterEqual(
-            backend.statistics["backend_candidate_errors"], 1
-        )
+        self.assertEqual(backend.statistics["backend_candidate_errors"], 0)
 
-    def test_all_outputs_with_xpu_errors_quarantine_the_input_candidate(self):
+    def test_core0_requested_weight_returns_a_feasible_output(self):
         tensors = {
             tensor.id: tensor for tensor in (
                 TensorSpec("x", (("M", 128), ("K", 512)), "bf16"),
@@ -315,18 +313,12 @@ class XpuPlacedBlockProviderTests(unittest.TestCase):
             "x": current["x"],
             "weight": placement("weight", "core0-rsram"),
         }
-        result, = backend.evaluate_fixed_inputs(
+        results = backend.evaluate_fixed_inputs(
             kernel, tensors, current, {}, selected
         )
 
-        self.assertFalse(result.feasible)
-        self.assertTrue(all(
-            message.startswith("backend-error quarantined:")
-            for message in result.diagnostics
-        ))
-        self.assertGreaterEqual(
-            backend.statistics["backend_candidate_errors"], 1
-        )
+        self.assertTrue(any(result.feasible for result in results))
+        self.assertEqual(backend.statistics["backend_candidate_errors"], 0)
 
     def test_cross_block_custody_reaches_the_consumer(self):
         initial = {

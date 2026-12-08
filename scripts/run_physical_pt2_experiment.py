@@ -2,33 +2,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
+import signal
 from pathlib import Path
 
 from tensor_placement_optimizer.backends.xpu import XpuOptimizationSession
-from tensor_placement_optimizer.model import thaw
+from tensor_placement_optimizer.physical_domain import (
+    FilteredPhysicalPlacementDomainProvider,
+)
 from tensor_placement_optimizer.physical_dp import optimize_physical_placements
 from tensor_placement_optimizer.request import parse_optimization_request
-
-
-class FilteredDomains:
-    def __init__(self, source, allowed_storage_domains):
-        self.source = source
-        self.allowed = frozenset(allowed_storage_domains)
-
-    def placements_for(self, tensor):
-        return tuple(
-            placement for placement in self.source.placements_for(tensor)
-            if thaw(placement.attributes)["storage_domain"] in self.allowed
-        )
-
-    def placement_fact(self, tensor, placement):
-        return self.source.placement_fact(tensor, placement)
-
-    def capacity_by_domain(self):
-        return self.source.capacity_by_domain()
-
-    def usage_by_domain(self, tensors, placements):
-        return self.source.usage_by_domain(tensors, placements)
 
 
 def main(argv=None):
@@ -45,6 +28,14 @@ def main(argv=None):
     )
     parser.add_argument("--output")
     parser.add_argument("--beam-width", type=int)
+    parser.add_argument("--transition-preselection", action="store_true")
+    parser.add_argument(
+        "--mapping-baseline-pruning",
+        action="store_true",
+        help=("Use identity mapping costs with transition lower bounds to "
+              "prefilter Cartesian input candidates."),
+    )
+    parser.add_argument("--host-timeout-seconds", type=int, default=120)
     parser.add_argument(
         "--segmentation",
         choices=("auto", "whole", "per-operation", "isolated"),
@@ -57,6 +48,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.beam_width is not None and args.beam_width <= 0:
         parser.error("--beam-width must be a positive integer")
+    if args.host_timeout_seconds <= 0:
+        parser.error("--host-timeout-seconds must be positive")
+    if args.mapping_baseline_pruning and not args.transition_preselection:
+        parser.error(
+            "--mapping-baseline-pruning requires --transition-preselection"
+        )
     segmentation = args.segmentation
     if args.isolated_operations is not None:
         if segmentation not in {"auto", "isolated"}:
@@ -102,7 +99,7 @@ def main(argv=None):
         "core0": ("global-dram", "core0-rsram"),
         "distributed": ("global-dram", "all-core-rsram"),
     }[args.placement_set]
-    domains = FilteredDomains(all_domains, allowed)
+    domains = FilteredPhysicalPlacementDomainProvider(all_domains, allowed)
     # The cost adapter must enumerate the same output domain seen by the DP.
     cost_model = cost_model.for_placement_domains(domains)
     common = {
@@ -120,6 +117,12 @@ def main(argv=None):
             for kernel in problem.kernels
         ],
         "kernel_count": len(problem.kernels),
+        "xpu_revision": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=args.xpu_root, text=True
+        ).strip(),
+        "transition_preselection": args.transition_preselection,
+        "mapping_baseline_pruning": args.mapping_baseline_pruning,
+        "max_compute_candidates": None,
         "cost_cache_size": 0,
         "layers": [],
         "tensor_domain_sizes": {
@@ -128,12 +131,18 @@ def main(argv=None):
         },
     }
     try:
+        def timeout_handler(signum, frame):
+            raise TimeoutError("physical search exceeded host time budget")
+        signal.signal(signal.SIGALRM, timeout_handler)
+        signal.alarm(args.host_timeout_seconds)
         result = optimize_physical_placements(
             problem,
             domains,
             cost_model,
             max_labels_per_stage=args.beam_width,
             layer_statistics=common["layers"],
+            transition_preselection=args.transition_preselection,
+            mapping_baseline_pruning=args.mapping_baseline_pruning,
         )
     except Exception as exc:
         payload = {
@@ -149,6 +158,8 @@ def main(argv=None):
                 json.dumps(payload, indent=2) + "\n", encoding="utf-8"
             )
         raise
+    finally:
+        signal.alarm(0)
     payload = {
         **common,
         "status": "ok",

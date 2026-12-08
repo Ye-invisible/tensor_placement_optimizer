@@ -201,8 +201,17 @@ class MimicPlacedBlockSession:
                     kernel, self.hardware_reference, requested_outputs
                 )
             transition_cost = self._transition_cost(source_inventory, requested_inputs)
+            mapping_key = _stable_bytes((
+                ("schema", "mimic-placed-block-v1"),
+                ("seed", self.hardware_reference.seed),
+                ("scheduler", self.scheduler),
+                ("kernel", kernel.id),
+                ("operation", kernel.operation),
+                ("requested_inputs", tuple(sorted(requested_inputs.items()))),
+            ))
             results = tuple(self._make_result(
-                source_inventory, requested_inputs, outputs, request_key, evidence, transition_cost
+                source_inventory, requested_inputs, outputs, mapping_key,
+                evidence, transition_cost,
             ) for outputs in frontier)
         self.records.append(MimicQueryRecord(
             dict(source_inventory), dict(requested_inputs),
@@ -210,19 +219,17 @@ class MimicPlacedBlockSession:
         ))
         return results
 
-    def _make_result(self, source, requested, output_placements, request_key, evidence, transition_cost):
+    def _make_result(self, source, requested, output_placements, mapping_key, evidence, transition_cost):
         hardware = self.hardware_reference
         kernel = self.block.kernel
-        result_key = request_key + _stable_bytes(output_placements)
+        result_key = mapping_key + _stable_bytes(output_placements)
         width = hardware.max_latency_ns - hardware.min_latency_ns + 1
         latency = hardware.min_latency_ns + _number(result_key, b"latency") % width
         latency += transition_cost
         retained = {}
         for name, requested_placement in requested.items():
-            keep_requested = _number(result_key, b"retain:" + name.encode()) % 2
-            placement = requested_placement if keep_requested else source[name].placement
-            custody = source[name].custody if placement == source[name].placement else None
-            retained[name] = RetainedValue(placement, custody)
+            custody = source[name].custody if requested_placement == source[name].placement else None
+            retained[name] = RetainedValue(requested_placement, custody)
         outputs = {
             name: ProducedValue(placement, MimicCustodyHandle(str(
                 _number(result_key, b"custody-class:" + name.encode()) % 2

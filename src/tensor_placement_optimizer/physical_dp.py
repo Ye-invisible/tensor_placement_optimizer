@@ -61,15 +61,19 @@ def optimize_physical_placements(
     upper_bound_ns: int | None = None,
     cost_cache_size: int = 0,
     transition_preselection: bool = False,
+    mapping_baseline_pruning: bool = False,
     layer_statistics: list[dict[str, object]] | None = None,
 ) -> PhysicalOptimizationResult:
     """Exact layered DP over per-tensor physical input placement domains.
 
     Optional layer_statistics receives completed and interrupted layer records.
     Query caching is opt-in and requires a backend-owned equivalence key.
-    Transition preselection evaluates all identity requests first. Conversion
-    bounds prune only against a complete-path incumbent; partial next states
-    remain incomparable until the backend returns their full custody.
+    Transition preselection evaluates all identity requests first. Optional
+    Mapping-baseline pruning compares the no-conversion mapping cost for the
+    current input group with the conversion lower bound plus the cached mapping
+    cost for the requested input group before the full XPU request. It requires
+    the backend to preserve mapping cost and produced state for equal requested
+    input groups.
     """
     if type(cost_cache_size) is not int or cost_cache_size < 0:
         raise ValueError("cost_cache_size must be a nonnegative integer")
@@ -80,6 +84,10 @@ def optimize_physical_placements(
     if (upper_bound_ns is not None
             and (type(upper_bound_ns) is not int or upper_bound_ns < 0)):
         raise ValueError("upper_bound_ns must be a nonnegative integer")
+    if mapping_baseline_pruning and not transition_preselection:
+        raise ValueError(
+            "mapping_baseline_pruning requires transition_preselection"
+        )
     problem = replace(
         problem, kernels=stable_topological_kernels(problem)
     )
@@ -110,6 +118,8 @@ def optimize_physical_placements(
     preselect = transition_preselection and estimate_transition is not None
     transition_queries = transition_pruned = transition_unknown = transition_infeasible = 0
     identity_queries = 0
+    mapping_baseline_hits = mapping_baseline_pruned = 0
+    mapping_identity_infeasible_pruned = 0
     cache_hits = 0
     input_combinations = cost_queries = infeasible = feasible = merged = pruned = 0
     peak_labels = 1
@@ -138,9 +148,13 @@ def optimize_physical_placements(
             capacity_pruned, custody_pruned, merged, pruned,
             transition_queries, transition_pruned, transition_unknown,
             transition_infeasible, identity_queries,
+            mapping_baseline_hits, mapping_baseline_pruned,
+            mapping_identity_infeasible_pruned,
         )
         try:
             query_cache = OrderedDict()
+            identity_mapping_baselines: dict[State, int] = {}
+            identity_mapping_feasibility: dict[State, bool] = {}
             frozen_outputs = {
                 name: required_outputs[name] for name in kernel.outputs
                 if name in required_outputs and last_consumer.get(name, -1) <= index
@@ -160,6 +174,13 @@ def optimize_physical_placements(
                     if identity:
                         identity_queries += 1
                     else:
+                        requested_group = _state(selected)
+                        if (mapping_baseline_pruning
+                                and identity_mapping_feasibility.get(
+                                    requested_group
+                                ) is False):
+                            mapping_identity_infeasible_pruned += 1
+                            continue
                         transition_queries += 1
                         estimate_started = perf_counter()
                         try:
@@ -177,6 +198,21 @@ def optimize_physical_placements(
                               and label.latency_ns + estimate.lower_bound_ns > upper_bound_ns):
                             transition_pruned += 1
                             continue
+                        source_baseline = identity_mapping_baselines.get(
+                            _state(source_inputs)
+                        )
+                        requested_baseline = identity_mapping_baselines.get(
+                            requested_group
+                        )
+                        if (source_baseline is not None
+                                and requested_baseline is not None):
+                            mapping_baseline_hits += 1
+                            if (mapping_baseline_pruning
+                                    and (estimate.lower_bound_ns
+                                         + requested_baseline
+                                         > source_baseline)):
+                                mapping_baseline_pruned += 1
+                                continue
                 key = None
                 if query_key is not None and cost_cache_size:
                     key = query_key(kernel, current, artifacts, selected)
@@ -209,6 +245,12 @@ def optimize_physical_placements(
                         "cost model must return a nonempty tuple of results"
                     )
                 for result in results:
+                    if identity:
+                        input_group = _state(selected)
+                        identity_mapping_feasibility[input_group] = (
+                            identity_mapping_feasibility.get(input_group, False)
+                            or result.feasible
+                        )
                     if not result.feasible:
                         infeasible += 1
                         diagnostics.extend(
@@ -313,6 +355,12 @@ def optimize_physical_placements(
                     ):
                         constraint_pruned += 1
                         continue
+                    if identity:
+                        input_group = _state(selected)
+                        previous_baseline = identity_mapping_baselines.get(input_group)
+                        if (previous_baseline is None
+                                or result.latency_ns < previous_baseline):
+                            identity_mapping_baselines[input_group] = result.latency_ns
                     if preselect and index == len(problem.kernels) - 1:
                         if upper_bound_ns is None or candidate_latency < upper_bound_ns:
                             upper_bound_ns = candidate_latency
@@ -363,6 +411,8 @@ def optimize_physical_placements(
                     capacity_pruned, custody_pruned, merged, pruned,
                     transition_queries, transition_pruned, transition_unknown,
                     transition_infeasible, identity_queries,
+                    mapping_baseline_hits, mapping_baseline_pruned,
+                    mapping_identity_infeasible_pruned,
                 )
                 counter_names = (
                     "input_combinations", "cost_queries", "cache_hits", "returned_candidates",
@@ -370,6 +420,8 @@ def optimize_physical_placements(
                     "capacity_pruned", "custody_pruned", "merged", "pruned",
                     "transition_queries", "transition_pruned", "transition_unknown",
                     "transition_infeasible", "identity_queries",
+                    "mapping_baseline_hits", "mapping_baseline_pruned",
+                    "mapping_identity_infeasible_pruned",
                 )
                 deltas = tuple(after - before for before, after
                                in zip(counts_before, counts_after, strict=True))
@@ -415,6 +467,8 @@ def optimize_physical_placements(
             peak_labels, pruned, bound_pruned, constraint_pruned,
             cache_hits, transition_queries, transition_pruned, transition_unknown,
             transition_infeasible, identity_queries,
+            mapping_baseline_hits, mapping_baseline_pruned,
+            mapping_identity_infeasible_pruned,
         ),
         tuple(dict.fromkeys(diagnostics)),
     )
