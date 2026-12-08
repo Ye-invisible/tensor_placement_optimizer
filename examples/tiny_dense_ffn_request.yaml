@@ -1,0 +1,3 @@
+schema_version: 2
+source: ../artifacts/tiny_dense_ffn.pt2
+hardware: A4E
