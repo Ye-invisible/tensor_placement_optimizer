@@ -49,11 +49,11 @@ class PhysicalPlacementDomainTests(unittest.TestCase):
 
         self.assertEqual(
             {tensor_id: len(domain) for tensor_id, domain in domains.items()},
-            {"x": 11, "w": 11, "h": 11, "y": 11},
+            {"x": 13, "w": 13, "h": 13, "y": 13},
         )
-        self.assertEqual(prod(len(domain) for domain in domains.values()), 14_641)
+        self.assertEqual(prod(len(domain) for domain in domains.values()), 28_561)
 
-    def test_rank_two_tensor_has_eleven_complete_placements(self):
+    def test_rank_two_tensor_includes_tilelang_mesh_as_line_placements(self):
         tensor = TensorSpec("c", (("M", 32), ("N", 64)), "bf16")
         placements = enumerate_tensor_placements(
             tensor, row_col_reference_domain()
@@ -62,9 +62,16 @@ class PhysicalPlacementDomainTests(unittest.TestCase):
         for placement in placements:
             by_storage.setdefault(placement.storage_domain, []).append(placement)
         self.assertEqual({key: len(value) for key, value in by_storage.items()}, {
-            "global-dram": 1, "core0-rsram": 1, "all-core-rsram": 9,
+            "global-dram": 1, "core0-rsram": 1, "all-core-rsram": 11,
         })
-        self.assertEqual(len(placements), 11)
+        self.assertEqual(len(placements), 13)
+        line_axes = {
+            thaw(placement.placement.attributes)["mesh_as_line_axis"]
+            for placement in by_storage["all-core-rsram"]
+            if thaw(placement.placement.attributes)["mesh_placement"]
+            == "mesh_as_line"
+        }
+        self.assertEqual(line_axes, {"M", "N"})
 
     def test_same_tensor_axis_may_bind_row_and_col(self):
         tensor = TensorSpec("c", (("M", 32), ("N", 64)), "bf16")
@@ -95,7 +102,7 @@ class PhysicalPlacementDomainTests(unittest.TestCase):
         self.assertEqual(selected.local_shape, (("M", 8), ("N", 64)))
         self.assertEqual(selected.replication_axes, ("col",))
 
-    def test_shape_divisibility_filters_axis_bindings(self):
+    def test_ragged_shapes_use_tilelang_ceiling_rounded_local_slots(self):
         tensor = TensorSpec("c", (("M", 6), ("N", 8)), "bf16")
         placements = enumerate_tensor_placements(
             tensor, row_col_reference_domain()
@@ -104,11 +111,12 @@ class PhysicalPlacementDomainTests(unittest.TestCase):
             placement for placement in placements
             if placement.storage_domain == "all-core-rsram"
         )
-        self.assertEqual(len(all_core), 3)
-        self.assertTrue(all(
-            "M" not in thaw(placement.placement.attributes)["axis_bindings"].values()
-            for placement in all_core
-        ))
+        self.assertEqual(len(all_core), 11)
+        mesh_line_m = next(
+            placement for placement in all_core
+            if thaw(placement.placement.attributes)["mesh_as_line_axis"] == "M"
+        )
+        self.assertEqual(mesh_line_m.local_shape, (("M", 1), ("N", 8)))
 
     def test_capacity_filters_oversized_local_shard(self):
         hardware = HardwarePlacementDomain(

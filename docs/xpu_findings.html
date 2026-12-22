@@ -1,0 +1,78 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>XPU 放置接口与性能模型缺陷评估</title><style>body{font:17px/1.8 system-ui,sans-serif;color:#183345;max-width:940px;margin:auto;padding:4vw}h1,h2,h3{line-height:1.4}h2{border-top:3px solid #148775;padding-top:18px;margin-top:48px}a,strong{color:#007065}table{width:100%;border-collapse:collapse;font-size:.92em}th,td{padding:.52em;text-align:left;border-bottom:1px solid #c1d4d0}th{background:#153847;color:white}tr:nth-child(odd){background:#edf5f2}p{overflow-wrap:anywhere}@media print{body{font-size:10pt;padding:0}h2,h3{break-after:avoid}tr,table{break-inside:avoid}}</style>
+<h1>XPU 放置接口与性能模型缺陷评估</h1>
+<p>2026-12-21　｜　ArchLab 2.7.2 · A4E 4×4 · BF16　｜　供后端与编译器团队评审</p>
+<p><strong>最优先解决两个问题。</strong> 第一，切分改变了矩阵实现的候选集，导致计时完整程度不同的方案直接竞争。第二，四个 Matmul 尺寸中有两个出现 XPU 与 gem5 的布局排名反转。在已测三种布局中，按 XPU 结果选方案，最差多用 37.3% 的 gem5 周期。两项风险都能改变优化决策，现有数据还不能证明二者有相同根因。</p>
+<p>本报告复核已有实验。XPU 指本项目接入的 ArchLab placed-block 路径。结论限定在上述版本、输入和调用方式。以下优先级按对放置搜索的影响建议划分。</p>
+<h2>1　问题清单与责任边界</h2>
+<table>
+<tr><th>编号</th><th>问题</th><th>证据性质</th><th>建议优先级</th></tr>
+<tr><td>X01</td><td>融合后不再枚举同一组矩阵实现</td><td>源码和交换实现实验已复现</td><td>P0</td></tr>
+<tr><td>X02</td><td>布局排名与 gem5 不一致</td><td>已测出反转，原因待校准</td><td>P0</td></tr>
+<tr><td>X03</td><td>同形约束排除广播、局部归约和取片</td><td>可复现的接口能力缺口</td><td>P1</td></tr>
+<tr><td>X04</td><td>布局能编码，算子未必能执行</td><td>部分是合理约束，需细分拒绝原因</td><td>P1</td></tr>
+<tr><td>X05</td><td>计时缺口、候选选择和转换下界容易被误读</td><td>后端与上层接口共同改进</td><td>P1</td></tr>
+<tr><td>X06</td><td>查询开销与查询次数不成比例</td><td>单案例观察，需分项剖析</td><td>P2</td></tr>
+</table>
+<p>一个贯穿实验的现象是，七条历史逐 Kernel 路径的 84 个输出中，74 个位于 Core0、9 个位于全核、1 个位于全局 DRAM。只有 31 段计算计时完整。单核完整放置在当前域中只有 Core0 可选。该分布无法单独证明 Core0 更快或后端存在偏置。<a href="archlab_kernel7_zh.md">逐段记录</a></p>
+<h2>2　X01　融合为什么会让 Matmul 看起来快五倍</h2>
+<p>MLA 使用同一组预放置在 Core0 RSRAM 的输入和权重。独立图只有矩阵乘，融合图另含三个 getitem。下表保留原始 ns，避免取整干扰。</p>
+<table>
+<tr><th>权重处理实现</th><th>独立 Matmul</th><th>融合段</th><th>同实现差值</th></tr>
+<tr><td>SLOTTED，Vector 重排</td><td>276.5625</td><td>314.0625</td><td>+37.5</td></tr>
+<tr><td>ODMA，显式 Transform</td><td>1582.8125</td><td>1620.3125</td><td>+37.5</td></tr>
+</table>
+<p><strong>默认搜索比较了左下角与右上角。</strong> 独立段检查 11 个候选，4 个返回成功，仅 ODMA 计时完整。融合段只生成默认 SLOTTED，按估算返回。固定任一实现后，融合段都增加 37.5 ns。该对照隔离了实现选择，完整融合收益还需与包含三个 getitem 及其转换的完整拆分图比较。</p>
+<p>两路独立矩阵乘读 90,112 B、写 63,488 B，Tensor 指令活动均为 76.5625 ns。SLOTTED 也使用 DMA，其向量重排按 150 ns 估算。ODMA 采用分块转置参考数据，24,576 B 分成 12 组，每组 76 周期，加 20 周期提交与同步，按 640 MHz 得到 1456.25 ns。资源占用可能重叠。不能把差额当作固定漏计的搬运时间。</p>
+<p><strong>源码位置。</strong> ArchLab 的 archlab/application/placed_block_candidates.py 第 51 行在多操作段只给默认方法。第 132–159 行在相同状态组内优先保留完整计时，之后才比较时延。上层拿到结果后按段向上取整。扩大 DP 搜索宽度也找不回被后端淘汰的实现。<a href="archlab_mla_timing_zh.md">四格原始记录和复现步骤</a></p>
+<p><strong>验收建议。</strong> 对单个 contraction 加逐点或取片操作的段，逐个列出兼容实现、拒绝原因和计时来源。保留默认策略，同时提供固定实现的对照入口。相同输入与相同实现下，应能逐项解释新增算子的时延差。</p>
+<h2>3　X02　XPU 推荐的布局在 gem5 上有多好</h2>
+<p>固定 BF16、K=N=128。MN 表示行切 M、列切 N。K 分片的两个矩阵都做二维分片，需要跨核协作。两者输出都按 MN 分片。第三个候选为完整复制，四组中均未获胜，去掉它也不改变以下胜负。</p>
+<table>
+<tr><th>M</th><th>XPU MN / K，ns</th><th>gem5 MN / K，周期</th><th>XPU 推荐</th><th>按推荐执行的额外周期</th></tr>
+<tr><td>128</td><td>583 / 407</td><td>6406 / 7819</td><td>K</td><td>22.1%</td></tr>
+<tr><td>256</td><td>608 / 558</td><td>6781 / 9308</td><td>K</td><td>37.3%</td></tr>
+<tr><td>512</td><td>658 / 861</td><td>7454 / 11997</td><td>MN</td><td>0%</td></tr>
+<tr><td>1024</td><td>758 / 1469</td><td>8730 / 17329</td><td>MN</td><td>0%</td></tr>
+</table>
+<p>M=256 时，XPU 将 K 估为比 MN 少 50 ns。gem5 却多用了 2,527 周期。四组等权平均额外周期为 14.8%，三候选行内 Spearman 相关性依次为 0.5、0.5、1、1。样本仅四个，不能把 2/4 当作其他图上的预测准确率。</p>
+<p>两次反转的 K 路径都含估算，MN 计时完整。这里按不同布局返回的数值做外部比较。XPU 内部优先完整计时的规则仅作用于同一状态组。两端的物理布局、转换实现与计时窗口尚未完全对齐。不能把反转直接归因于某条通信公式，也不应把 ns 与 cycles 直接相除。</p>
+<p><a href="../artifacts/eval26/strict.log">严格数值复测</a>覆盖 12 条单算子路径，容差 rtol=0.03、atol=0.002。M=32 出现设备参数映射错误，未纳入统计。<a href="../artifacts/eval26/chain.log">三段链日志</a>中 GEMM → SiLU → ReLU 有 13/16384 个元素超差，链路耗时不进入结论。尚未确定异常属于何处。gem5 也不能代替硬件实测。</p>
+<p><strong>验收建议。</strong> 优先复现 M=256，固定输入与输出布局、精度、片上驻留和时钟，分别记录 K 分片的数据传输、同步、计算与重叠。保留 M=512 作为排名一致的对照。修复后汇报两条路径的排名、额外周期及数值误差。</p>
+<h2>4　X03　三个最小复现样例</h2>
+<h3>4.1　广播加法与展开加法</h3>
+<p>令 X 为 [512,128]，b 为 [1,128]。用相同随机输入比较 X+b 与 X+b.expand_as(X).contiguous()。PyTorch 输出逐元素一致。广播组的全核请求中，b 始终复制。展开组的两个输入采用相同布局。</p>
+<table>
+<tr><th>输入策略</th><th>广播组</th><th>展开组</th></tr>
+<tr><td>Core0</td><td>1200 ns</td><td>1200 ns</td></tr>
+<tr><td>全核完整复制</td><td>拒绝</td><td>1200 ns</td></tr>
+<tr><td>M16 或 N16</td><td>均拒绝</td><td>各 75 ns</td></tr>
+<tr><td>MN 或 NM</td><td>均拒绝</td><td>各 75 ns</td></tr>
+</table>
+<p>最有区分力的是全复制一行。每核已有完整 X 和 b，依然触发 complete same-shape row-major operands 限制。对 M16，每核只需 [32,128] 加同一个 [1,128]，无需跨核交换。建议先支持这两项。所有返回值均为估算。展开后的 BF16 偏置从 256 B 增至 131,072 B，测试未计展开和初始化，不能据此推荐生产环境直接展开。</p>
+<h3>4.2　沿本地完整维度做均值</h3>
+<p>X.mean(dim=1, keepdim=True) 将 [512,128] 变为 [512,1]。M16 分片中每核独立把 [32,128] 归约成 [32,1]，数学上无需跨核归约。Core0 返回 404 ns 估算，全复制、M16、N16、MN、NM 五种请求均被 ordinary same-shape MAP 约束拒绝。</p>
+<p>将 dim 改为 0 后，PT2 导入直接报告 unsupported last-axis mean contract。这改变了算子语义和输出形状，分别反映导入器与执行映射层的限制。建议先验证不切归约轴的本地归约，再处理需要集合通信的布局。</p>
+<h3>4.3　相同局部尺寸仍不保证可以直接相加</h3>
+<p>两个 [512,128] 输入各选复制、M16、N16、MN、NM。25 对全核请求中仅 5 对同布局成功。18 对局部形状不匹配，另 2 对 MN 与 NM 的局部尺寸均为 [128,32]，但逻辑区域错位。例如核 (0,1) 的 MN 块取第 0 行块、第 1 列块，NM 块取第 1 行块、第 0 列块。</p>
+<p>后两组直接相加会得到错误结果，拒绝合理。接口可改进之处是明确区分“需要先重分布”和“该算子无实现”。上述三个样例共 38 组执行请求及 1 条导入失败记录。<a href="../artifacts/controls/controls.json">逐请求证据</a> · <a href="../scripts/xpu_controls.py">测试脚本</a></p>
+<h2>5　X04　从微测例到真实 FFN</h2>
+<p>布局接口的 all_cores 要求完整硬件组。当前适配器使用 4×4 行列绑定，支持复制、单轴分片、双轴分片、同轴递归分片。任意核子集、特定非零单核、公开 partial 状态不在当前表达范围。递归分片与线性 16 分片在不均匀尺寸下可能有不同的逐核归属，适配器因此过滤 mesh_as_line。该限制不能外推为硬件不支持。</p>
+<table>
+<tr><th>512 行 MiniMax 独立段</th><th>全核输入可行组合</th><th>主要约束</th></tr>
+<tr><td>两次独立 Matmul</td><td>各 10/81</td><td>共享网格，K 分片需匹配 M/K 与 K/N</td></tr>
+<tr><td>getitem</td><td>0/9</td><td>取片不符合普通同形 MAP</td></tr>
+<tr><td>clamp</td><td>9/9</td><td>一元同形操作可行</td></tr>
+<tr><td>mul</td><td>9/81</td><td>两个输入的局部区域必须一致</td></tr>
+</table>
+<p><a href="allcores.md">261 组探测</a>中，两个 Matmul 各含一个全复制方案。只统计实际分片时为 9/80。全复制也有 16 个活动簇，仅凭活动核数无法判断有效分工。自动融合首段的 80 种分片请求全部被拒绝。拆开后独立矩阵乘恢复了部分选择。</p>
+<p>原 11 段 FFN 在 M=32、128、512 时分别有 9、9、3 个输出在 Core0。M=512 时两个 getitem 合计 5422 ns，占总成本 12815 ns 的 42.3%，包含供数。将 Gate、Up 投影拆开后，10 段版本能保持全核输出。该改写也改变了矩阵形状和执行实现，无法把全部差值归给 getitem。<a href="../artifacts/final/summary.json">复测汇总</a></p>
+<p><strong>验收建议。</strong> 对切片分别测试本地可切、跨核重分布和不规则尾块。对融合段输出首个不支持的操作及受限轴。错误统计应区分容量拒绝、导入失败、算子限制、可行性未决与后端异常。<a href="xpu_eval26.md">13 类算子与 19 组矩阵尺寸</a></p>
+<h2>6　X05 与 X06　返回值和查询开销</h2>
+<p><strong>计时完整性。</strong> layout_service_only 表示布局服务估算缺少完整指令调度，rate_estimate 表示使用速率估算。两者都可能返回数值。完整标记也不能保证硬件误差。七条历史路径各有缺口，建议上层同时输出整条路径的缺口和每段实现，不将未知项置零。</p>
+<p><strong>转换下界。</strong> <a href="../artifacts/split10/m512.fixed.json">512 行 Clamp</a> 从 N16 请求 M16 的转换下界为 11 ns，整段 1077 ns，同布局执行 50 ns。下界只为安全剪枝服务。整段差额 1027 ns 包含供数及执行变化，不能当作独立 DMA 实测值。固定 DRAM 回放在第二段还会触发在线转回 DRAM 不支持，限制了基线覆盖。</p>
+<p><strong>确定性和性能。</strong> 176 个不同请求中选取 68 个重复，成本、方法及错误信息均复现。没有证据表明同请求随机漂移。MLA 四轮开关对照中，完整查询 242 降到 142，另增加 10 次转换查询。墙钟均值从 65.65 s 降至 61.93 s，约降 5.7%。两轮一组，负载与缓存未隔离。建议分别暴露预检、编译、调度、缓存与转换耗时。<a href="../artifacts/eval26/perf.txt">原始计时</a></p>
+<h2>7　交接判定与复现入口</h2>
+<p><strong>不归入 XPU 缺陷的事项。</strong> 上层映射基线启发式曾在 160 个合成例中误剪 14 个，已默认关闭。关闭后四组 FFN 最低成本保持不变。分片错位拒绝、真实容量不足和 gem5 多段数值失败各有独立的验证边界。<a href="dag_oracle_zh.md">穷举报告</a></p>
+<p>建议交接时先解决 X01 的候选透明性与 X02 的 256 行对齐，再用两个无需跨核归约的例子验收广播和局部均值。当前可继续用 XPU 进行候选筛选和算法验证，性能发布须另外核对关键路径。</p>
+<p>在项目根目录执行 PYTHONPATH=src:examples OMP_NUM_THREADS=1 .venv-pt2/bin/python scripts/xpu_controls.py 即可生成三组最小对照。脚本使用本机 ArchLab 2.7.2 源码路径。其余环境、原始结果和运行方式见<a href="../HANDOVER.md">交接说明</a>。证据包不含外部模拟器及运行容器。
+</p></html>

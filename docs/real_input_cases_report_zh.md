@@ -34,7 +34,11 @@
 
 GLM 5.2 和 DeepSeek 三项的 manifest 记录了两组随机输入及零输入的精确语义校验，并记录 XPU intake 通过。权重为 seed 42 的合成 BF16，来源仓库 revision 为 `1008353c3a284b94a0af263ffb86a7fb9a8c3c86`。TileLang/gem5 设备执行仍为 pending。DeepSeek 的对照表达式根据源码 GEMM 和 BF16 cast 独立转写。[原始记录](../artifacts/deepseek_glm_inputs/manifest.json)
 
-TileLang suite 清单记录前三项等待重写 runner，projection_norm_projection 有既存 gem5 baseline。三阶段分别为 18320、14398、18320 cycles，总计 51038 cycles。该数值属于既存固定 baseline，优化器搜索结果的 XPU latency 使用 ns，二者应分别报告。[Suite 清单](../artifacts/tilelang-pt2-suite/tilelang_pt2_suite.json) [Baseline 记录](../artifacts/tilelang_projection_norm_projection.tilelang-baseline.json)
+TileLang suite 清单记录前三项等待重写 runner，projection_norm_projection 有既存 gem5
+baseline。该 baseline 是固定 placement 下三段 compute launch 的记录；它不能用于比较
+需要 reshard 的 placement 路径，因为每段 Sunsim 调用间会回到 host 预置。不同 placement
+路径必须使用完整的 device-resident block runner，使每个 transition 作为 TileLang launch
+计入。优化器输出的 XPU latency 使用 ns，二者应分别报告。[Suite 清单](../artifacts/tilelang-pt2-suite/tilelang_pt2_suite.json) [Baseline 记录](../artifacts/tilelang_projection_norm_projection.tilelang-baseline.json)
 
 本次检查发现 MiniMax 存在版本差异。`examples/pt2_real_blocks/minimax_dense_ffn.pt2` 内嵌 metadata 将输出记录为 BF16，而当前导出代码和 `artifacts/tilelang-pt2-suite/` 清单记录 FP32。因此同名副本需要以具体文件路径和 hash 标识，执行时应检查实际 graph。其余前三项的输入/输出形状已核对 PT2 内嵌 metadata。本报告整理已有证据，未重新执行七项完整搜索或设备验证。
 
@@ -50,4 +54,9 @@ PYTHONPATH=src .venv-pt2/bin/python scripts/run_physical_pt2_experiment.py \
 
 CLI 和该实验脚本默认启用 transition preselection 与 mapping baseline pruning，使用 full placement、exact DP 和自动分段。通用 DP API 的两项参数仍需显式配置。实验脚本默认有 120 秒 host timeout，较大案例可通过 `--host-timeout-seconds` 调整。
 
-二维常规张量的完整域为 11 项，包括 global DRAM 1 项、core0 RSRAM 1 项、all-core RSRAM 9 项。形状与容量约束会影响可行域。现有 manifest 中，GLM residual norm 的部分归约张量和一维权重有 6 项，DeepSeek reshape 后的三维输出有 17 项。全搜索遍历各张量完整可行域，剪枝依据转换下界和 mapping baseline 执行。
+二维常规张量的完整域为 13 项：global DRAM 1 项、core0 RSRAM 1 项，以及
+all-core RSRAM 的 11 项 TileLang placement（replicated、row/col shard、full
+shard 和 `mesh_as_line`）。其中 `mesh_as_line` 当前由物理 domain 保留为独立
+状态，但 XPU placed-block 公共 contract 尚不能编码它，真实 XPU 搜索会将其报告为
+不可行，而不会把它错误当成 `full_shard(a, a)`。形状与容量约束会影响可行域。
+全搜索遍历各张量完整可行域，剪枝依据转换下界和 mapping baseline 执行。

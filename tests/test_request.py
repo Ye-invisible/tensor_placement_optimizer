@@ -13,6 +13,33 @@ def _request():
 
 
 class OptimizationRequestTests(unittest.TestCase):
+    def test_output_policy(self):
+        document = _request()
+        self.assertEqual(parse_optimization_request(document).output_policy, "gather")
+        document["output_policy"] = "retain"
+        self.assertEqual(parse_optimization_request(document).output_policy, "retain")
+        document["output_policy"] = "unknown"
+        with self.assertRaisesRegex(ValueError, "output_policy"):
+            parse_optimization_request(document)
+
+    def test_initial_input_policy(self):
+        document = _request()
+        self.assertEqual(parse_optimization_request(document).initial_input_policy, "dram")
+        document["initial_input_policy"] = "preplaced"
+        self.assertEqual(parse_optimization_request(document).initial_input_policy, "preplaced")
+        document["initial_input_policy"] = "free"
+        with self.assertRaisesRegex(ValueError, "initial_input_policy"):
+            parse_optimization_request(document)
+
+    def test_transition_alpha_defaults_and_validates(self):
+        document = _request()
+        self.assertEqual(parse_optimization_request(document).search.transition_alpha, 1.0)
+        document["advanced"] = {"transition_alpha": 0.6}
+        self.assertEqual(parse_optimization_request(document).search.transition_alpha, 0.6)
+        document["advanced"] = {"transition_alpha": 1.1}
+        with self.assertRaisesRegex(ValueError, "transition_alpha"):
+            parse_optimization_request(document)
+
     def test_parses_torch_source_without_importing_torch(self):
         request = parse_optimization_request(
             _request(), base_dir=Path("/tmp/request")

@@ -160,7 +160,8 @@ class XpuOptimizationSession:
             graph_inputs,
             graph_outputs,
             tuple((tensor_id, global_dram(tensor_id)) for tensor_id in graph_inputs),
-            tuple((tensor_id, global_dram(tensor_id)) for tensor_id in graph_outputs),
+            tuple((tensor_id, global_dram(tensor_id)) for tensor_id in graph_outputs)
+            if self.request.output_policy == "gather" else (),
         )
         cost_model = XpuPlacedBlockProvider(
             XpuBackendConfig(self.source_root, _hardware_id(self.request)),

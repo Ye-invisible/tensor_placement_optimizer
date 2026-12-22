@@ -1,4 +1,4 @@
-"""Compare exact physical searches on one real PT2 placement case."""
+"""Compare exact and heuristic physical searches on one real PT2 placement case."""
 from __future__ import annotations
 
 import argparse
@@ -58,7 +58,7 @@ def main(argv=None):
         for name, transition_preselection, mapping_baseline_pruning in (
             ("unpruned_exact", False, False),
             ("trans_exact", True, False),
-            ("trans_and_baseline_exact", True, True),
+            ("trans_and_baseline_heuristic", True, True),
         ):
             problem, all_domains, cost_model = session.build_physical_segment_problem()
             allowed = {
@@ -97,7 +97,7 @@ def main(argv=None):
             }
             if reference is None:
                 reference = row
-            elif result.total_latency_ns != reference["total_latency_ns"]:
+            elif not mapping_baseline_pruning and result.total_latency_ns != reference["total_latency_ns"]:
                 raise AssertionError(
                     f"{name} changed exact result from "
                     f"{reference['total_latency_ns']} to {result.total_latency_ns}"

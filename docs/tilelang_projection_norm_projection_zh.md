@@ -56,3 +56,31 @@ stage。`full` eager search
 XPU 输出是 simulated nanoseconds，TileLang baseline 是 gem5 cycles。二者目前没有经过
 同一时钟、同一 lowering 和同一计时边界校准，因此只能比较 placement 路径和可行性，
 不能把两个数字直接计算 speedup。
+
+## Placement 路径的 block 计时合同
+
+上面的三段 cycles 是固定 `T x C` placement 的 compute-launch 求和。runner 在每次
+`run_sunsim` 后将 output reassemble 为 host 数组，并在下一次调用中重新作为
+`sunsim.Input` 预置；因此它**不能**用于比较发生边界 placement 改变的路径：host 预置
+不计入 gem5 cycles，也不会产生设备上的 reshard/gather 代价。
+
+这类路径必须使用 samples 仓库中的完整 device-resident block runner：
+
+```text
+tilelang-samples/samples/placement_optimizer_blocks/
+  optimizer/projection_norm_projection/winner/block.py
+```
+
+它在一个 `torch_sunmmio.sm.Stream` 中提交 3 个 compute launch 和 4 个显式 transition
+launch，所有中间值均为 device buffer；只有整个 block 完成后才回传最终值做 CPU reference
+校验。当前环境的对应测试为：
+
+```bash
+pytest -q \
+  samples/placement_optimizer_blocks/optimizer/projection_norm_projection/winner/test_block.py -s
+```
+
+这个 runner 才是 optimizer winner、手写 reshard 路径或任何不同边界 placement 的正确
+gem5/device 验证入口。当前 Sunsim 单-ELF API 不能将多个独立 TileLang ELF 合并为一次
+可计时提交；因此若要报告逐项 gem5 cycles，应记录每个 compute/transition launch 并只对
+同一 block contract 的路径求和。

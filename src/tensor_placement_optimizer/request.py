@@ -26,6 +26,7 @@ class RuntimeBoundary:
 class SearchRequest:
     mode: str = "exact"
     beam_width: int | None = None
+    transition_alpha: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,8 @@ class XpuOptimizationRequest:
     overrides: CutOverrides
     backend: str = "xpu"
     schema_version: int = 2
+    initial_input_policy: str = "dram"
+    output_policy: str = "gather"
 
 
 def load_optimization_request(path: str | Path) -> XpuOptimizationRequest:
@@ -59,10 +62,17 @@ def parse_optimization_request(
         raise ValueError("optimization request requires schema_version: 2")
     allowed = {
         "schema_version", "source", "hardware", "scenario", "advanced",
+        "initial_input_policy", "output_policy",
     }
     unknown = set(document) - allowed
     if unknown:
         raise ValueError(f"optimization request has unknown fields: {sorted(unknown)}")
+    initial_input_policy = document.get("initial_input_policy", "dram")
+    if initial_input_policy not in {"dram", "preplaced"}:
+        raise ValueError("initial_input_policy must be dram or preplaced")
+    output_policy = document.get("output_policy", "gather")
+    if output_policy not in {"gather", "retain"}:
+        raise ValueError("output_policy must be gather or retain")
     source_path = Path(_nonempty(document.get("source"), "source"))
     if base_dir is not None and not source_path.is_absolute():
         source_path = (base_dir / source_path).resolve()
@@ -86,7 +96,7 @@ def parse_optimization_request(
     advanced = _mapping(document.get("advanced", {}), "advanced")
     allowed_advanced = {
         "input_shapes", "initial_inventory", "required_output_placements",
-        "search_mode", "beam_width", "force_cuts", "forbid_cuts",
+        "search_mode", "beam_width", "transition_alpha", "force_cuts", "forbid_cuts",
     }
     if set(advanced) - allowed_advanced:
         raise ValueError("advanced has unknown fields")
@@ -114,6 +124,11 @@ def parse_optimization_request(
     beam_width = advanced.get("beam_width")
     if ((mode == "beam") != (type(beam_width) is int and beam_width > 0)):
         raise ValueError("beam mode requires one positive beam_width")
+    transition_alpha = advanced.get("transition_alpha", 1.0)
+    if (isinstance(transition_alpha, bool)
+            or not isinstance(transition_alpha, (int, float))
+            or not 0.0 <= transition_alpha <= 1.0):
+        raise ValueError("advanced.transition_alpha must be a number in [0, 1]")
 
     force = _names(advanced.get("force_cuts", ()), "force_cuts")
     forbid = _names(advanced.get("forbid_cuts", ()), "forbid_cuts")
@@ -125,8 +140,10 @@ def parse_optimization_request(
         freeze(reference),
         freeze(scenario),
         runtime_boundary,
-        SearchRequest(mode, beam_width),
+        SearchRequest(mode, beam_width, float(transition_alpha)),
         CutOverrides(force, forbid),
+        initial_input_policy=initial_input_policy,
+        output_policy=output_policy,
     )
 
 

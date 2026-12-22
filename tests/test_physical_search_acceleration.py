@@ -6,7 +6,10 @@ from tensor_placement_optimizer.backends.mimic_placed_block import MimicPlacedBl
 from tensor_placement_optimizer.io import parse_problem
 from tensor_placement_optimizer.model import Placement
 from tensor_placement_optimizer.model import PhysicalKernelCostResult
-from tensor_placement_optimizer.physical_dp import optimize_physical_placements
+from tensor_placement_optimizer.physical_dp import (
+    optimize_physical_placements,
+    optimize_with_beam_incumbent,
+)
 
 
 class Domains:
@@ -139,6 +142,24 @@ class SearchAccelerationTests(unittest.TestCase):
             self.assertLessEqual(actual.stats.cost_queries, expected.stats.cost_queries)
             hits += actual.stats.cost_cache_hits
         self.assertGreater(hits, 0)
+
+    def test_beam_incumbent_reuses_queries_for_exact_search(self):
+        expected = optimize_physical_placements(
+            self.problem, self.domains,
+            MimicPlacedBlockCostModel(self.values, seed=42),
+        )
+        search = optimize_with_beam_incumbent(
+            self.problem,
+            self.domains,
+            MimicPlacedBlockCostModel(self.values, seed=42),
+            baseline_beam_width=4,
+            cost_cache_size=1024,
+        )
+
+        self.assertEqual(search.result.total_latency_ns, expected.total_latency_ns)
+        self.assertGreater(search.baseline.total_latency_ns, 0)
+        self.assertGreater(search.cache_entries, 0)
+        self.assertGreater(search.result.stats.cost_cache_hits, 0)
 
     def test_filtered_frontier_preserves_cost_custody_and_digest(self):
         model = MimicPlacedBlockCostModel(self.values, seed=42)

@@ -47,23 +47,35 @@ def main():
     parser.add_argument('--timeout-seconds', type=int, default=60)
     parser.add_argument('--cost-cache-size', type=int, default=0)
     parser.add_argument('--transition-preselection', action='store_true')
+    parser.add_argument('--mapping-baseline-pruning', action='store_true')
+    parser.add_argument('--transition-alpha', type=float, default=1.0)
+    parser.add_argument(
+        '--exact-only', action='store_true',
+        help='Run exact DP only; do not run beam baselines.',
+    )
     parser.add_argument('--transition-scale-ns', type=int, default=0)
     parser.add_argument('--xpu-root', type=Path, default=Path('third_party/xpu-simulator'))
     args = parser.parse_args()
+    if args.exact_only and args.mapping_baseline_pruning:
+        parser.error('--exact-only conflicts with heuristic mapping-baseline pruning')
     if args.timeout_seconds <= 0:
         parser.error('--timeout-seconds must be positive')
     if args.cost_cache_size < 0:
         parser.error('--cost-cache-size must be nonnegative')
     if args.transition_scale_ns < 0:
         parser.error('--transition-scale-ns must be nonnegative')
+    if not 0.0 <= args.transition_alpha <= 1.0:
+        parser.error('--transition-alpha must be in [0, 1]')
     torch.set_num_threads(1)
     source = args.source.resolve()
-    fixtures = torch.load(source.with_suffix('.fixtures.pt'), weights_only=True)
-    program = torch.export.load(source)
-    actual = program.module()(*(fixtures['inputs'][name] for name in program.graph_signature.user_inputs))
-    actual = actual if isinstance(actual, tuple) else (actual,)
-    for result, expected in zip(actual, fixtures['outputs'].values(), strict=True):
-        torch.testing.assert_close(result, expected, rtol=0, atol=0)
+    fixture_available = source.with_suffix('.fixtures.pt').exists()
+    if fixture_available:
+        fixtures = torch.load(source.with_suffix('.fixtures.pt'), weights_only=True)
+        program = torch.export.load(source)
+        actual = program.module()(*(fixtures['inputs'][name] for name in program.graph_signature.user_inputs))
+        actual = actual if isinstance(actual, tuple) else (actual,)
+        for result, expected in zip(actual, fixtures['outputs'].values(), strict=True):
+            torch.testing.assert_close(result, expected, rtol=0, atol=0)
     start = perf_counter()
     session = XpuOptimizationSession.from_request(
         parse_optimization_request({'schema_version': 2, 'source': str(source), 'hardware': 'A4E'}),
@@ -74,18 +86,23 @@ def main():
     report = {
         'source': str(source), 'pt2_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
         'seed': args.seed, 'placement_set': 'full', 'required_outputs': 'DRAM',
-        'fixture_validation': 'exact_match', 'kernel_count': len(problem.kernels),
+        'fixture_validation': 'exact_match' if fixture_available else 'unavailable', 'kernel_count': len(problem.kernels),
         'candidate_counts': {name: len(values) for name, values in placements.items()},
         'intake_seconds': perf_counter() - start, 'search_timeout_seconds': args.timeout_seconds,
         'cost_model': 'mimic synthetic costs', 'runs': [],
         'cost_cache_size': args.cost_cache_size,
         'transition_preselection': args.transition_preselection,
+        'mapping_baseline_pruning': args.mapping_baseline_pruning,
+        'transition_alpha': args.transition_alpha,
         'transition_scale_ns': args.transition_scale_ns,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     signal.signal(signal.SIGALRM, timeout_handler)
     upper_bound = None
-    for mode, width in [('beam_1', 1), ('beam_4', 4), ('exact', None)]:
+    modes = [('exact', None)] if args.exact_only else [
+        ('beam_1', 1), ('beam_4', 4), ('heuristic' if args.mapping_baseline_pruning else 'exact', None),
+    ]
+    for mode, width in modes:
         model = CountingMimicCostModel(placements, seed=args.seed,
                                       transition_scale_ns=args.transition_scale_ns)
         layers = []
@@ -99,6 +116,8 @@ def main():
                 upper_bound_ns=upper_bound if width is None else None,
                 cost_cache_size=args.cost_cache_size, layer_statistics=layers,
                 transition_preselection=args.transition_preselection,
+                mapping_baseline_pruning=args.mapping_baseline_pruning,
+                transition_alpha=args.transition_alpha,
             )
             signal.alarm(0)
             row.update(status='passed', search_seconds=perf_counter() - start,

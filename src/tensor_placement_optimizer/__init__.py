@@ -26,9 +26,11 @@ from .physical_domain import (
     row_col_reference_domain,
 )
 from .physical_dp import (
+    IncumbentSearchResult,
     PhysicalKernelCostModel,
     PhysicalPlacementDomainProvider,
     optimize_physical_placements,
+    optimize_with_beam_incumbent,
 )
 from .request import (
     XpuOptimizationRequest,
@@ -43,6 +45,7 @@ __all__ = [
     "FixedPlacementStepResult",
     "FilteredPhysicalPlacementDomainProvider",
     "HardwarePlacementDomain",
+    "IncumbentSearchResult",
     "KernelSpec",
     "OptimizationProblem",
     "PhysicalAxisSpec",
@@ -62,6 +65,7 @@ __all__ = [
     "execute_fixed_placement_plan",
     "load_optimization_request",
     "optimize_physical_placements",
+    "optimize_with_beam_incumbent",
     "parse_optimization_request",
     "row_col_reference_domain",
 ]

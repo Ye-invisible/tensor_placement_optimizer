@@ -27,7 +27,20 @@ session.estimate_transition(source_inventory=source, requested_inputs=target)
 
 identity pass 对某个 requested input group 没有返回任何可行 mapping 时，将其标为 mapping-infeasible。所有指向这个 requested input group 的转换请求也跳过完整 XPU，因为转换只改变 source 到 requested placement 的交付，不能使该 placement 下不可行的 mapping 变为可行。
 
-该过滤要求后端满足分解合同：给定相同 requested input placement 与 output placement 时，mapping latency、produced output placement 与 custody 与 source inventory 无关；source inventory 只影响 conversion 的可行性和转换成本。满足该合同后，identity 结果就是转换后同一 mapping 的精确 mapping 成本，过滤保留 exact 最优。CLI 和 physical experiment 入口默认同时开启两项，底层通用 DP API 保持显式配置。
+### 部分转换掩蔽系数
+
+`transition_alpha` 控制转换下界中假定仍留在关键路径上的比例，默认 `1.0`：
+
+```text
+transition_alpha * L + B_requested > B_source
+```
+
+可通过请求的 `advanced.transition_alpha` 或命令行 `--transition-alpha` 设置
+`0.8`、`0.6` 等值。该参数限定在 `[0, 1]`；较小值只会放松
+mapping-baseline pruning、保留更多完整 XPU 查询，不改变 backend 返回的实际时延。
+所有结果和逐层统计均记录实际使用的 alpha。
+
+映射基线规则是启发式。即使固定请求的映射成本与来源无关，不同请求也可能产生不同的后继状态。当层较贵的布局可能节省后续转换。见[穷举反例](dag_oracle_zh.md)。CLI 和实验入口默认开启转换预选，关闭映射基线。历史数据沿用实验时的配置。
 
 未启用预选、或后端没有estimate_transition时，沿用原请求顺序。预选与查询缓存分别控制，实验均关闭查询缓存。
 

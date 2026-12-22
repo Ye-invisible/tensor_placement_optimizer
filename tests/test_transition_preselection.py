@@ -203,6 +203,66 @@ class TransitionPreselectionTests(unittest.TestCase):
                 mapping_baseline_pruning=True,
             )
 
+    def test_transition_alpha_relaxes_mapping_baseline_pruning(self):
+        problem = parse_problem({
+            'schema_version': 1,
+            'tensors': [
+                {'id': name, 'shape': {'M': 8}, 'dtype': 'bf16'}
+                for name in ('x', 'h', 'y')
+            ],
+            'kernels': [
+                {'id': 'produce', 'operation': 'mimic', 'inputs': ['x'], 'outputs': ['h']},
+                {'id': 'consume', 'operation': 'mimic', 'inputs': ['h'], 'outputs': ['y']},
+            ],
+            'graph_inputs': ['x'], 'graph_outputs': ['y'],
+            'initial_placements': {'x': self.a.to_dict()},
+        })
+        domains = Domains({'x': (self.a,), 'h': (self.a, self.b), 'y': (self.a,)})
+        queried = []
+        owner = self
+
+        class Cost:
+            def estimate_transition(self, kernel, tensors, inventory, artifacts, selected):
+                return TransitionCostEstimate(
+                    'supported', 0 if inventory == selected else 5
+                )
+
+            def evaluate_fixed_inputs(self, kernel, tensors, current, artifacts, selected):
+                queried.append((kernel.id, current.get('h'), selected.get('h')))
+                if kernel.id == 'produce':
+                    return (
+                        PhysicalKernelCostResult(True, 1, (('h', owner.a),)),
+                        PhysicalKernelCostResult(True, 1, (('h', owner.b),)),
+                    )
+                if current['h'] == selected['h']:
+                    latency = 14 if selected['h'] == owner.a else 10
+                elif current['h'] == owner.a and selected['h'] == owner.b:
+                    latency = 14
+                else:
+                    latency = 30
+                return (PhysicalKernelCostResult(True, latency, (('y', owner.a),)),)
+
+        optimize_physical_placements(
+            problem, domains, Cost(), transition_preselection=True,
+            mapping_baseline_pruning=True, transition_alpha=1.0,
+        )
+        self.assertNotIn(('consume', owner.a, owner.b), queried)
+        queried.clear()
+        result = optimize_physical_placements(
+            problem, domains, Cost(), transition_preselection=True,
+            mapping_baseline_pruning=True, transition_alpha=0.5,
+        )
+        self.assertIn(('consume', owner.a, owner.b), queried)
+        self.assertEqual(result.stats.mapping_baseline_pruned_queries, 1)
+
+    def test_transition_alpha_is_a_unit_interval(self):
+        for alpha in (-0.1, 1.1, True, '0.8'):
+            with self.assertRaisesRegex(ValueError, 'transition_alpha'):
+                optimize_physical_placements(
+                    self.problem, self.domains, MimicPlacedBlockCostModel(self.values),
+                    transition_alpha=alpha,
+                )
+
     def test_identity_infeasible_input_group_skips_every_conversion_to_it(self):
         problem = parse_problem({
             'schema_version': 1,

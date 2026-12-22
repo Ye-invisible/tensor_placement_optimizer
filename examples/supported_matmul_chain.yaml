@@ -1,0 +1,3 @@
+schema_version: 2
+source: ../artifacts/supported_placement_benchmark/input.pt2
+hardware: A4E

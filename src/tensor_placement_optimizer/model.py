@@ -154,6 +154,8 @@ class PhysicalOptimizationStats:
     mapping_baseline_hits: int = 0
     mapping_baseline_pruned_queries: int = 0
     mapping_identity_infeasible_pruned_queries: int = 0
+    domain_pruned_placements: int = 0
+    memory_preflight_pruned_queries: int = 0
 
 
 @dataclass(frozen=True)
@@ -165,4 +167,5 @@ class PhysicalOptimizationResult:
         default_factory=PhysicalOptimizationStats
     )
     diagnostics: tuple[str, ...] = ()
+    initial_placements: tuple[tuple[str, Placement], ...] = ()
 
