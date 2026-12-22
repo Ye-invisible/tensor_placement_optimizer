@@ -3,18 +3,31 @@ from __future__ import annotations
 import math
 import sys
 from dataclasses import dataclass
-from itertools import product
 from pathlib import Path
 
-from ...model import PhysicalKernelCostResult, Placement, freeze, thaw
+from ...model import PhysicalKernelCostResult, Placement, TransitionCostEstimate, freeze, thaw
 from ...physical_domain import EnumeratedPhysicalPlacementDomainProvider
-from .cost_model import XpuBackendConfig
+from .config import XpuBackendConfig
 
 
 @dataclass(frozen=True)
 class _EncodedPlacement:
     physical: Placement
     xpu: object
+
+
+def distributed_rejection(operations):
+    """Necessary conditions of XPU 2.7.1 matrix and pointwise localization."""
+    if any(op.kind.value == "contraction" for op in operations):
+        if len(operations) != 1:
+            return "distributed matrix localization requires a single contraction"
+        return None
+    for op in operations:
+        if op.tensor_reindex is not None or op.value_slice is not None:
+            return f"{op.id}: distributed pointwise cannot localize reindex or slice"
+        if len({v.dtype for v in op.tensor_views}) > 1:
+            return f"{op.id}: distributed pointwise requires uniform dtype"
+    return None
 
 
 class XpuPlacedBlockProvider:
@@ -32,7 +45,9 @@ class XpuPlacedBlockProvider:
         self._domains = placement_domains
         self._sessions: dict[int, object] = {}
         self._capacity_lower_bound_pruned = 0
+        self._domain_pruned_placements = 0
         self._backend_candidate_errors = 0
+        self._filtered_inputs = 0
         self._candidate_rejections: dict[str, int] = {}
         self._install_xpu_source()
 
@@ -45,9 +60,90 @@ class XpuPlacedBlockProvider:
     def for_placement_domains(self, placement_domains):
         return type(self)(self.config, self._segments, placement_domains)
 
+    def preflight_inputs(self, kernel, tensors, selected_input_placements):
+        """Filter requested compute placements, never the source inventory."""
+        try:
+            targets = [self._encode(p).xpu for p in selected_input_placements.values()]
+        except (KeyError, TypeError, ValueError) as exc:
+            return str(exc)
+        if (type(self) is XpuPlacedBlockProvider
+                and any(p.owner == "all_cores" for p in targets)
+                and self.identity == "xpu-2.7.1-placed-block/1"):
+            segment = self._segments[dict(kernel.attributes)["segment_index"]]
+            reason = distributed_rejection(segment.operations)
+            if reason:
+                self._filtered_inputs += 1
+                return reason
+        return None
+
+    def supported_placements_for(self, tensor, candidates):
+        """Keep only states representable by the public XPU placement API."""
+
+        supported = []
+        for placement in candidates:
+            try:
+                self._encode(placement)
+            except (KeyError, TypeError, ValueError):
+                self._domain_pruned_placements += 1
+                continue
+            supported.append(placement)
+        return tuple(supported)
+
+    def preflight_transition(
+        self, kernel, tensors, current_inventory, current_artifacts, selected,
+    ):
+        """Reject a proven source-plus-destination capacity violation."""
+
+        return self._capacity_lower_bound_diagnostic(
+            dict(kernel.attributes)["segment_index"],
+            tensors,
+            current_inventory,
+            current_artifacts,
+            selected,
+            {},
+        )
+
+    def estimate_transition(self, kernel, tensors, current_inventory, current_artifacts, selected):
+        # Reject an unrepresentable TileLang placement before opening or
+        # querying an XPU session.  In particular, mesh_as_line is not an
+        # XPU contract synonym for FullShard(axis, axis).
+        try:
+            requested = {
+                name: self._encode(placement).xpu
+                for name, placement in selected.items()
+            }
+            current_encoded = {
+                name: self._encode(placement).xpu
+                for name, placement in current_inventory.items()
+            }
+        except (KeyError, TypeError, ValueError) as exc:
+            return TransitionCostEstimate("infeasible", reason=str(exc))
+        session = self._session(dict(kernel.attributes)["segment_index"])
+        estimator = getattr(session, "estimate_transition", None)
+        if estimator is None:
+            return TransitionCostEstimate("unknown", reason="XPU revision has no transition estimator")
+        requested.update({
+            name: current_encoded[name]
+            for name in session.input_views
+            if name not in requested and name in current_inventory
+        })
+        inventory = self._source_inventory(
+            session, tensors, current_inventory, current_artifacts, requested
+        )
+        estimate = estimator(source_inventory=inventory, requested_inputs=requested)
+        # The DP uses integer ns. Rounding down preserves the lower-bound guarantee.
+        bound = None
+        if estimate.status == "supported":
+            value = estimate.lower_bound_ns
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+                raise ValueError("XPU returned an invalid transition lower bound")
+            bound = math.floor(value)
+        return TransitionCostEstimate(estimate.status, bound, estimate.reason)
+
     def evaluate_fixed_inputs(
         self, kernel, tensors, current_inventory, current_artifacts,
         selected_input_placements,
+        *, required_outputs=None,
     ):
         try:
             segment_index = dict(kernel.attributes)["segment_index"]
@@ -68,19 +164,6 @@ class XpuPlacedBlockProvider:
                 current_artifacts,
                 requested_inputs,
             )
-            output_domains = tuple(
-                tuple(
-                    encoded
-                    for placement in self._domains.placements_for(tensors[name])
-                    for encoded in (self._try_encode(placement),)
-                    if encoded is not None
-                )
-                for name in kernel.outputs
-            )
-            if any(not domain for domain in output_domains):
-                return (PhysicalKernelCostResult(
-                    False, diagnostics=("no XPU-encodable output placement",)
-                ),)
         except (KeyError, TypeError, ValueError) as exc:
             return (PhysicalKernelCostResult(
                 False, diagnostics=(f"invalid XPU placed-block request: {exc}",)
@@ -89,80 +172,91 @@ class XpuPlacedBlockProvider:
         results = []
         rejected = []
         internal_errors = []
-        for selected_outputs in product(*output_domains):
-            physical_outputs = tuple(zip(
-                kernel.outputs,
-                (encoded.physical for encoded in selected_outputs),
-                strict=True,
-            ))
-            capacity_diagnostic = self._capacity_lower_bound_diagnostic(
-                segment_index,
-                tensors,
-                current_inventory,
-                current_artifacts,
-                selected_input_placements,
-                dict(physical_outputs),
+        # Output placement is a backend result, not a Cartesian search axis.
+        # Omitting ``requested_outputs`` asks XPU for its compatible natural
+        # output frontier.  DP then carries each returned placement/custody
+        # state to the next segment.  This is essential for multi-output
+        # blocks: requesting every output combination multiplies expensive
+        # placed-block scheduling calls without representing a user choice.
+        capacity_diagnostic = self._capacity_lower_bound_diagnostic(
+            segment_index,
+            tensors,
+            current_inventory,
+            current_artifacts,
+            selected_input_placements,
+            {},
+        )
+        if capacity_diagnostic is not None:
+            self._capacity_lower_bound_pruned += 1
+            self._record_rejection(capacity_diagnostic)
+            return (PhysicalKernelCostResult(
+                False, diagnostics=(capacity_diagnostic,)
+            ),)
+        try:
+            candidate_options = {"max_candidates": None} if hasattr(session, "estimate_transition") else {}
+            evaluated = session.evaluate(
+                source_inventory=source_inventory,
+                requested_inputs=requested_inputs,
+                requested_outputs=None,
+                **candidate_options,
             )
-            if capacity_diagnostic is not None:
-                self._capacity_lower_bound_pruned += 1
-                self._record_rejection(capacity_diagnostic)
-                rejected.append(capacity_diagnostic)
-                continue
-            requested_outputs = {
-                name: encoded.xpu
-                for name, encoded in zip(
-                    kernel.outputs, selected_outputs, strict=True
-                )
-            }
-            requested_outputs.update({
-                name: self._encode(current_inventory[name]).xpu
-                for name in session.output_views
-                if name not in requested_outputs and name in current_inventory
-            })
-            try:
-                evaluated = session.evaluate(
-                    source_inventory=source_inventory,
-                    requested_inputs=requested_inputs,
-                    requested_outputs=requested_outputs,
-                )
-            except self._candidate_errors() as exc:
-                self._record_rejection(str(exc))
-                rejected.append(str(exc))
-                continue
-            except Exception as exc:
-                self._backend_candidate_errors += 1
-                internal_errors.append((
-                    "XPU placed-block evaluation failed for "
-                    f"kernel={kernel.id!r}, inputs={requested_inputs!r}, "
-                    f"outputs={requested_outputs!r}: "
-                    f"{type(exc).__name__}: {exc}",
-                    exc,
-                ))
-                continue
+        except self._candidate_errors() as exc:
+            self._record_rejection(str(exc))
+            rejected.append(str(exc))
+        except TimeoutError:
+            raise
+        except Exception as exc:
+            self._backend_candidate_errors += 1
+            internal_errors.append((
+                "XPU placed-block evaluation failed for "
+                f"kernel={kernel.id!r}, inputs={requested_inputs!r}, "
+                f"outputs=natural: {type(exc).__name__}: {exc}",
+                exc,
+            ))
+        else:
             for result in evaluated:
                 if not set(kernel.outputs) <= set(result.outputs):
                     rejected.append("XPU did not return every block output")
                     continue
-                retained_inputs = tuple(sorted(
-                    (
-                        name,
-                        self._decode_public_placement(
-                            tensors[name], entry.placement
-                        ),
+                try:
+                    retained_inputs = tuple(sorted(
+                        (
+                            name,
+                            self._decode_public_placement(
+                                tensors[name], entry.placement
+                            ),
+                        )
+                        for name, entry in result.retained_inputs.items()
+                        if name in kernel.inputs
+                    ))
+                    actual_outputs = tuple(sorted(
+                        (
+                            name,
+                            self._decode_public_placement(
+                                tensors[name], entry.placement
+                            ),
+                        )
+                        for name, entry in result.outputs.items()
+                        if name in kernel.outputs
+                    ))
+                except (KeyError, TypeError, ValueError) as exc:
+                    # A natural XPU frontier may contain a placement which is
+                    # valid to XPU (for example core0) but outside the
+                    # optimizer's selected domain (for example distributed).
+                    # That candidate is simply not part of this DP frontier.
+                    rejected.append(
+                        "XPU natural result is outside optimizer placement "
+                        f"domain: {exc}"
                     )
-                    for name, entry in result.retained_inputs.items()
-                    if name in kernel.inputs
-                ))
-                actual_outputs = tuple(sorted(
-                    (
-                        name,
-                        self._decode_public_placement(
-                            tensors[name], entry.placement
-                        ),
+                    continue
+                if required_outputs and any(
+                    dict(actual_outputs).get(name) != placement
+                    for name, placement in required_outputs.items()
+                ):
+                    rejected.append(
+                        "XPU natural output does not satisfy required placement"
                     )
-                    for name, entry in result.outputs.items()
-                    if name in kernel.outputs
-                ))
+                    continue
                 output_artifacts = tuple(sorted(result.next_inventory.items()))
                 results.append(PhysicalKernelCostResult(
                     True,
@@ -215,11 +309,18 @@ class XpuPlacedBlockProvider:
             {name: current_inventory[name] for name in kernel.inputs},
         )
 
+    def evaluate_constrained_inputs(self, kernel, tensors, inventory, artifacts, selected, required):
+        return self.evaluate_fixed_inputs(
+            kernel, tensors, inventory, artifacts, selected, required_outputs=required
+        )
+
     @property
     def statistics(self):
         return {
+            "distributed_inputs_filtered": self._filtered_inputs,
             "capacity_lower_bound_pruned":
                 self._capacity_lower_bound_pruned,
+            "domain_pruned_placements": self._domain_pruned_placements,
             "backend_candidate_errors": self._backend_candidate_errors,
             "candidate_rejections": dict(sorted(
                 self._candidate_rejections.items()
@@ -234,6 +335,19 @@ class XpuPlacedBlockProvider:
                 (name, artifact.signature)
                 for name, artifact in artifacts.items()
             )),
+        )
+
+    def query_cache_key(self, kernel, inventory, artifacts, selected):
+        """Complete in-process identity for a placed-block cost frontier."""
+
+        return (
+            dict(kernel.attributes)["segment_index"],
+            tuple(sorted(inventory.items())),
+            tuple(sorted(
+                (name, artifact.signature)
+                for name, artifact in artifacts.items()
+            )),
+            tuple(sorted(selected.items())),
         )
 
     def validate_live_state(self, tensors, placements, artifacts):
@@ -399,7 +513,8 @@ class XpuPlacedBlockProvider:
             input_bytes = sum(
                 views[name].storage_bytes
                 for name in operation.inputs
-                if thaw(selected_input_placements[name].attributes)["memory"]
+                if name in selected_input_placements
+                and thaw(selected_input_placements[name].attributes)["memory"]
                 == "dram"
             )
             output_bytes = sum(
@@ -497,7 +612,12 @@ class XpuPlacedBlockProvider:
         matches = tuple(
             placement
             for placement in self._domains.placements_for(tensor)
-            if self._encode(placement).xpu == public_placement
+            # The optimizer's full TileLang domain deliberately retains
+            # mesh_as_line.  It has no public XPU-contract encoding, so it
+            # must be excluded from this reverse lookup rather than making a
+            # returned, otherwise valid XPU placement fail to decode.
+            for encoded in (self._try_encode(placement),)
+            if encoded is not None and encoded.xpu == public_placement
         )
         if len(matches) != 1:
             raise ValueError(
@@ -553,6 +673,15 @@ class XpuPlacedBlockProvider:
         if placement.backend != "physical" or placement.kind != "tensor":
             raise ValueError("placement is not in the physical domain")
         value = thaw(placement.attributes)
+        if value.get("mesh_placement") == "mesh_as_line":
+            # The XPU public contract has only independent row/col bindings.
+            # Encoding this as ``{"row": axis, "col": axis}`` would silently
+            # turn TileLang's row-major linear partition into FullShard(axis,
+            # axis), which has different per-core ownership for ragged shapes.
+            raise ValueError(
+                "XPU placed-block contract cannot encode TileLang "
+                "mesh_as_line placement"
+            )
         owner = value["owner"]
         if value["memory"] == "dram" and owner == "global":
             owner = "core0"

@@ -67,18 +67,27 @@ class ResidualNormBlock(nn.Module):
 class QKvAProjectionBlock(nn.Module):
     """One fused projection with three typed logical outputs."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        hidden: int = HIDDEN,
+        q_rank: int = Q_RANK,
+        kv_rank: int = KV_RANK,
+        rope_dim: int = ROPE_DIM,
+    ) -> None:
         super().__init__()
         # Store the source sample's [out, hidden] weight pre-transposed.  This
         # preserves the matmul while avoiding an unsupported runtime numpy_T.
-        self.weight = _parameter(HIDDEN, Q_RANK + KV_RANK + ROPE_DIM)
+        self.weight = _parameter(hidden, q_rank + kv_rank + rope_dim)
+        self.q_rank = q_rank
+        self.kv_rank = kv_rank
+        self.rope_dim = rope_dim
 
     def forward(
         self, hidden: torch.Tensor
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         projected = hidden @ self.weight
         q, kv, rope = torch.split(
-            projected, (Q_RANK, KV_RANK, ROPE_DIM), dim=-1
+            projected, (self.q_rank, self.kv_rank, self.rope_dim), dim=-1
         )
         return q, kv, rope
 
@@ -139,6 +148,32 @@ CASES = (
         ("fused_projection", "typed_split"),
     ),
 )
+
+
+def mla_qkv_a_projection_case(
+    *, batch: int, hidden: int, q_rank: int, kv_rank: int, rope_dim: int
+) -> BlockCase:
+    """Return an auditable static-shape PT2 adaptation of the TileLang MLA kernel.
+
+    The TileLang source accepts these five shape parameters.  This helper keeps
+    the source operation (one projection followed by three typed splits) while
+    making a larger profile explicit in the PT2 manifest.
+    """
+    if min(batch, hidden, q_rank, kv_rank, rope_dim) <= 0:
+        raise ValueError("MLA dimensions must be positive")
+    return BlockCase(
+        "mla_q_kv_a_projection",
+        "samples/glm_mla/q_kv_a_projection/q_kv_a_projection.py",
+        lambda: QKvAProjectionBlock(hidden, q_rank, kv_rank, rope_dim),
+        lambda: (_bf16(batch, hidden),),
+        {"hidden": ("token", "hidden")},
+        (
+            ("q_latent", (batch, q_rank)),
+            ("kv_latent", (batch, kv_rank)),
+            ("k_rope", (batch, rope_dim)),
+        ),
+        ("fused_projection", "typed_split"),
+    )
 
 
 def _profile(case: BlockCase) -> dict:
@@ -223,7 +258,25 @@ def main() -> None:
         type=Path,
         default=Path(__file__).with_name("pt2_real_blocks"),
     )
+    parser.add_argument(
+        "--mla-profile",
+        nargs=5,
+        type=int,
+        metavar=("BATCH", "HIDDEN", "Q_RANK", "KV_RANK", "ROPE_DIM"),
+        help="Export only an explicitly sized MLA Q/KV-A PT2 profile.",
+    )
     args = parser.parse_args()
+    if args.mla_profile:
+        batch, hidden, q_rank, kv_rank, rope_dim = args.mla_profile
+        case = mla_qkv_a_projection_case(
+            batch=batch,
+            hidden=hidden,
+            q_rank=q_rank,
+            kv_rank=kv_rank,
+            rope_dim=rope_dim,
+        )
+        print(export_case(case, args.output_dir))
+        return
     for path in export_all(args.output_dir):
         print(path)
 

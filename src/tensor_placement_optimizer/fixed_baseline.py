@@ -85,8 +85,16 @@ def execute_fixed_placement_plan(
             raise ValueError(
                 f"fixed placement result retained invalid inputs for {kernel.id!r}"
             )
-        inventory.update(retained_inputs)
-        inventory.update(required_outputs)
+        updates = {**retained_inputs, **required_outputs}
+        changed_placements = {
+            name for name, placement in updates.items()
+            if name in inventory and inventory[name] != placement
+        }
+        inventory.update(updates)
+        artifacts = {
+            name: artifact for name, artifact in artifacts.items()
+            if name not in changed_placements
+        }
         artifacts.update(dict(selected.retained_artifacts))
         total += selected.latency_ns
         executed.append(_step_result(

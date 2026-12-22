@@ -73,20 +73,59 @@ class XpuPlacedBlockProviderTests(unittest.TestCase):
                  or thaw(placement.attributes)["axis_bindings"] == bindings)
         )
 
-    def test_all_domain_placements_encode_to_public_xpu_contract(self):
+    def test_xpu_contract_does_not_conflate_tilelang_mesh_as_line(self):
         from xpu_roofline.application.placed_block_contracts import (
             PhysicalPlacement,
         )
 
-        encoded = tuple(
-            self.backend._encode(placement).xpu
-            for placement in self.domains.placements_for(self.tensors["x"])
+        encodable = []
+        rejected = []
+        for placement in self.domains.placements_for(self.tensors["x"]):
+            try:
+                encodable.append(self.backend._encode(placement).xpu)
+            except ValueError as error:
+                rejected.append(str(error))
+
+        self.assertEqual(len(encodable), 11)
+        self.assertEqual(len(rejected), 2)
+        self.assertTrue(all(isinstance(item, PhysicalPlacement) for item in encodable))
+        self.assertTrue(any(item.owner == "all_cores" for item in encodable))
+        self.assertTrue(any(item.memory == "dram" for item in encodable))
+        self.assertTrue(all("mesh_as_line" in message for message in rejected))
+
+    def test_mesh_as_line_transition_is_infeasible_without_opening_xpu(self):
+        dram = {
+            name: self._placement(name, "global-dram")
+            for name in self.producer.inputs
+        }
+        mesh_as_line = next(
+            placement for placement in self.domains.placements_for(
+                self.tensors["x"]
+            )
+            if thaw(placement.attributes)["mesh_placement"] == "mesh_as_line"
         )
 
-        self.assertEqual(len(encoded), 11)
-        self.assertTrue(all(isinstance(item, PhysicalPlacement) for item in encoded))
-        self.assertTrue(any(item.owner == "all_cores" for item in encoded))
-        self.assertTrue(any(item.memory == "dram" for item in encoded))
+        with mock.patch.object(
+            self.backend, "_session", side_effect=AssertionError("must not open XPU")
+        ):
+            estimate = self.backend.estimate_transition(
+                self.producer, self.tensors, dram, {},
+                {"x": mesh_as_line, "weight": dram["weight"]},
+            )
+
+        self.assertEqual(estimate.status, "infeasible")
+        self.assertIn("mesh_as_line", estimate.reason)
+
+    def test_decode_ignores_unencodable_full_domain_members(self):
+        """An XPU result remains decodable with all 13 TileLang states present."""
+        full_shard = self._placement(
+            "x", "all-core-rsram", {"col": "M", "row": "M"}
+        )
+        decoded = self.backend._decode_public_placement(
+            self.tensors["x"], self.backend._encode(full_shard).xpu
+        )
+
+        self.assertEqual(decoded, full_shard)
 
     def test_matrix_block_uses_public_result_and_evidence(self):
         inputs = {
@@ -105,7 +144,7 @@ class XpuPlacedBlockProviderTests(unittest.TestCase):
                 "storage_domain"
             ]
             for result in feasible
-        }, {"global-dram", "core0-rsram"})
+        }, {"core0-rsram"})
         self.assertTrue(all(
             result.latency_ns > 0 and result.evidence_digest
             for result in feasible
@@ -203,10 +242,10 @@ class XpuPlacedBlockProviderTests(unittest.TestCase):
             result.diagnostics[0],
         )
         self.assertEqual(
-            backend.statistics["capacity_lower_bound_pruned"], 11
+            backend.statistics["capacity_lower_bound_pruned"], 1
         )
 
-    def test_one_xpu_candidate_error_does_not_hide_a_feasible_output(self):
+    def test_side_inventory_does_not_hide_a_feasible_output(self):
         tensors = {
             tensor.id: tensor for tensor in (
                 TensorSpec("x", (("M", 128), ("K", 512)), "bf16"),
@@ -257,20 +296,18 @@ class XpuPlacedBlockProviderTests(unittest.TestCase):
         feasible = tuple(result for result in results if result.feasible)
 
         self.assertTrue(feasible)
-        self.assertIn(
-            "global-dram",
+        self.assertEqual(
             {
                 thaw(dict(result.output_placements)["result"].attributes)[
                     "storage_domain"
                 ]
                 for result in feasible
             },
+            {"core0-rsram"},
         )
-        self.assertGreaterEqual(
-            backend.statistics["backend_candidate_errors"], 1
-        )
+        self.assertEqual(backend.statistics["backend_candidate_errors"], 0)
 
-    def test_all_outputs_with_xpu_errors_quarantine_the_input_candidate(self):
+    def test_core0_requested_weight_returns_a_feasible_output(self):
         tensors = {
             tensor.id: tensor for tensor in (
                 TensorSpec("x", (("M", 128), ("K", 512)), "bf16"),
@@ -315,18 +352,12 @@ class XpuPlacedBlockProviderTests(unittest.TestCase):
             "x": current["x"],
             "weight": placement("weight", "core0-rsram"),
         }
-        result, = backend.evaluate_fixed_inputs(
+        results = backend.evaluate_fixed_inputs(
             kernel, tensors, current, {}, selected
         )
 
-        self.assertFalse(result.feasible)
-        self.assertTrue(all(
-            message.startswith("backend-error quarantined:")
-            for message in result.diagnostics
-        ))
-        self.assertGreaterEqual(
-            backend.statistics["backend_candidate_errors"], 1
-        )
+        self.assertTrue(any(result.feasible for result in results))
+        self.assertEqual(backend.statistics["backend_candidate_errors"], 0)
 
     def test_cross_block_custody_reaches_the_consumer(self):
         initial = {

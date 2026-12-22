@@ -520,33 +520,37 @@ value state:
   complete
 ```
 
-对于任意 shape 可被分片 degree 整除的 rank-2 tensor：
+对于任意 rank-2 tensor，placement 的局部 slot 使用 TileLang 相同的向上取整
+规则；尾部 core 的有效 extent 可以更小。all-core RSRAM 包含 TileLang 的五类
+mesh placement：replicated、row shard、col shard、四种 full shard 以及两种
+`mesh_as_line`。因此：
 
 ```text
 global DRAM placements: 1
 core0 RSRAM placements: 1
-all-core RSRAM axis bindings: 9
-total: 11
+all-core RSRAM TileLang placements: 11
+total: 13
 ```
 
 四个 tensor `X/W/H/Y` 分别得到四个独立 domain：
 
 ```text
-|Domain(X)| = 11
-|Domain(W)| = 11
-|Domain(H)| = 11
-|Domain(Y)| = 11
+|Domain(X)| = 13
+|Domain(W)| = 13
+|Domain(H)| = 13
+|Domain(Y)| = 13
 ```
 
-理论联合空间是 `11^4 = 14641`，但枚举器不构造该笛卡尔积。DP 或后续
+理论联合空间是 `13^4 = 28561`，但枚举器不构造该笛卡尔积。DP 或后续
 action generator只在需要时读取某个 tensor 的 domain。
 
 枚举器已经实现：
 
 - 多个物理轴绑定同一 tensor 轴；
 - 未绑定物理轴推导为 replication；
+- TileLang `mesh_as_line(dim)`，且不与 `full_shard(dim, dim)` 合并；
 - local shard shape 和 bytes 推导；
-- shape 整除过滤；
+- 非整除 shape 的 ceiling-rounded local slot 和容量过滤；
 - 单 placement 容量过滤；
 - canonical placement 去重。
 

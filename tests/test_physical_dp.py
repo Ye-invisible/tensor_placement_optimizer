@@ -6,7 +6,7 @@ from tensor_placement_optimizer.fixed_baseline import (
 )
 from tensor_placement_optimizer.io import parse_problem
 from tensor_placement_optimizer.model import (
-    PhysicalKernelCostResult, Placement,
+    PhysicalKernelCostResult, Placement, TransitionCostEstimate,
 )
 from tensor_placement_optimizer.physical_dp import optimize_physical_placements
 from tensor_placement_optimizer.physical_domain import (
@@ -27,6 +27,42 @@ class _StaticDomains:
 
 
 class PhysicalDpTests(unittest.TestCase):
+    def test_unknown_transition_with_upper_bound_skips_mapping_lower_bound_prune(self):
+        p0, p1 = _placement("p0"), _placement("p1")
+        problem = parse_problem({
+            "schema_version": 1,
+            "tensors": [
+                {"id": "x", "shape": {"M": 1}, "dtype": "bf16"},
+                {"id": "out", "shape": {"M": 1}, "dtype": "bf16"},
+            ],
+            "kernels": [{"id": "k", "operation": "k",
+                         "inputs": ["x"], "outputs": ["out"]}],
+            "graph_inputs": ["x"], "graph_outputs": ["out"],
+            "initial_placements": {"x": p0.to_dict()},
+        })
+        owner = self
+
+        class Cost:
+            def estimate_transition(self, kernel, tensors, inventory, artifacts, selected):
+                return (TransitionCostEstimate("supported", 0)
+                        if selected["x"] == p0
+                        else TransitionCostEstimate("unknown"))
+
+            def evaluate_fixed_inputs(self, kernel, tensors, inventory, artifacts, selected):
+                return (PhysicalKernelCostResult(True, 1, (("out", p0),)),)
+
+        result = optimize_physical_placements(
+            problem,
+            _StaticDomains({"x": (p0, p1), "out": (p0,)}),
+            Cost(),
+            upper_bound_ns=5,
+            transition_preselection=True,
+            mapping_baseline_pruning=True,
+        )
+
+        self.assertEqual(result.total_latency_ns, 1)
+        self.assertEqual(result.stats.transition_unknown_queries, 1)
+
     def test_upper_bound_prunes_only_strictly_more_expensive_labels(self):
         p0, p1 = _placement("p0"), _placement("p1")
         problem = parse_problem({
@@ -58,6 +94,64 @@ class PhysicalDpTests(unittest.TestCase):
 
         self.assertEqual(result.total_latency_ns, 5)
         self.assertEqual(result.stats.bound_pruned_labels, 1)
+
+    def test_memory_preflight_skips_full_backend_evaluation(self):
+        p0, p1 = _placement("p0"), _placement("p1")
+        problem = parse_problem({
+            "schema_version": 1,
+            "tensors": [
+                {"id": name, "shape": {"M": 1}, "dtype": "bf16"}
+                for name in ("x", "out")
+            ],
+            "kernels": [{"id": "k", "operation": "k", "inputs": ["x"], "outputs": ["out"]}],
+            "graph_inputs": ["x"], "graph_outputs": ["out"],
+            "initial_placements": {"x": p0.to_dict()},
+        })
+        evaluated = []
+
+        class Cost:
+            def preflight_transition(self, kernel, tensors, current, artifacts, selected):
+                return "transient RSRAM capacity" if selected["x"] == p1 else None
+
+            def evaluate_fixed_inputs(self, kernel, tensors, current, artifacts, selected):
+                evaluated.append(selected["x"])
+                return (PhysicalKernelCostResult(True, 1, (("out", p0),)),)
+
+        result = optimize_physical_placements(
+            problem, _StaticDomains({"x": (p0, p1), "out": (p0,)}), Cost()
+        )
+
+        self.assertEqual(result.total_latency_ns, 1)
+        self.assertEqual(evaluated, [p0])
+        self.assertEqual(result.stats.memory_preflight_pruned_queries, 1)
+
+    def test_backend_supported_domain_is_filtered_before_enumeration(self):
+        p0, p1 = _placement("p0"), _placement("p1")
+        owner = self
+        problem = parse_problem({
+            "schema_version": 1,
+            "tensors": [
+                {"id": name, "shape": {"M": 1}, "dtype": "bf16"}
+                for name in ("x", "out")
+            ],
+            "kernels": [{"id": "k", "operation": "k", "inputs": ["x"], "outputs": ["out"]}],
+            "graph_inputs": ["x"], "graph_outputs": ["out"],
+            "initial_placements": {"x": p0.to_dict()},
+        })
+
+        class Cost:
+            def supported_placements_for(self, tensor, placements):
+                return tuple(placement for placement in placements if placement == p0)
+
+            def evaluate_fixed_inputs(self, kernel, tensors, current, artifacts, selected):
+                owner.assertEqual(selected["x"], p0)
+                return (PhysicalKernelCostResult(True, 1, (("out", p0),)),)
+
+        result = optimize_physical_placements(
+            problem, _StaticDomains({"x": (p0, p1), "out": (p0, p1)}), Cost()
+        )
+
+        self.assertEqual(result.stats.domain_pruned_placements, 2)
 
     def test_frozen_required_output_is_pruned_before_next_kernel(self):
         p0, p1 = _placement("p0"), _placement("p1")
@@ -281,12 +375,12 @@ class PhysicalDpTests(unittest.TestCase):
 
         self.assertEqual(
             (len(x_domain), len(w_domain), len(h_domain), len(y_domain)),
-            (11, 11, 11, 11),
+            (13, 13, 13, 13),
         )
-        self.assertEqual(result.stats.input_combinations, 242)
-        self.assertEqual(result.stats.cost_queries, 242)
-        self.assertEqual(result.stats.peak_labels, 11)
-        self.assertEqual(result.total_latency_ns, 11)
+        self.assertEqual(result.stats.input_combinations, 338)
+        self.assertEqual(result.stats.cost_queries, 338)
+        self.assertEqual(result.stats.peak_labels, 13)
+        self.assertEqual(result.total_latency_ns, 13)
         self.assertEqual(
             dict(result.decisions[0].output_placements)["h"], h_domain[-1]
         )

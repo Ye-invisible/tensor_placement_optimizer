@@ -1,16 +1,52 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import product
 from math import prod
 
-from .axis_space import AxisPlacement, enumerate_axis_placements
-from .model import Placement, TensorSpec, freeze
+from .model import Placement, TensorSpec, freeze, thaw
 
 
 _DTYPE_BYTES = {
     "bool": 1, "int8": 1, "uint8": 1, "fp16": 2, "bf16": 2,
     "int32": 4, "fp32": 4,
 }
+
+
+@dataclass(frozen=True)
+class _AxisBinding:
+    physical_axis: str
+    tensor_axis: int
+
+
+@dataclass(frozen=True)
+class _AxisPlacement:
+    bindings: tuple[_AxisBinding, ...] = ()
+    # ``mesh_as_line`` is intentionally distinct from binding both physical
+    # axes to the same tensor dimension.  TileLang assigns the former by a
+    # row-major linear core id, while the latter shards by row and then col.
+    mesh_as_line_axis: int | None = None
+
+
+def _enumerate_axis_placements(
+    tensor_rank: int, physical_axes: tuple[str, ...],
+) -> tuple[_AxisPlacement, ...]:
+    row_col = tuple(
+        _AxisPlacement(tuple(
+            _AxisBinding(physical_axis, tensor_axis)
+            for physical_axis, tensor_axis in zip(
+                physical_axes, targets, strict=True
+            )
+            if tensor_axis is not None
+        ))
+        for targets in product((None, *range(tensor_rank)), repeat=len(physical_axes))
+    )
+    if physical_axes == ("row", "col"):
+        return row_col + tuple(
+            _AxisPlacement(mesh_as_line_axis=axis)
+            for axis in range(tensor_rank)
+        )
+    return row_col
 
 
 @dataclass(frozen=True)
@@ -69,7 +105,7 @@ class HardwarePlacementDomain:
 class PhysicalPlacementFacts:
     placement: Placement
     storage_domain: str
-    axis_placement: AxisPlacement
+    axis_placement: _AxisPlacement
     replication_axes: tuple[str, ...]
     local_shape: tuple[tuple[str, int], ...]
     local_bytes: int
@@ -143,6 +179,52 @@ class EnumeratedPhysicalPlacementDomainProvider:
         return usage
 
 
+class FilteredPhysicalPlacementDomainProvider:
+    """Restrict a physical domain to declared storage domains."""
+
+    def __init__(
+        self,
+        source: EnumeratedPhysicalPlacementDomainProvider,
+        allowed_storage_domains: tuple[str, ...],
+    ) -> None:
+        self.source = source
+        self.allowed = frozenset(allowed_storage_domains)
+
+    def placements_for(self, tensor: TensorSpec) -> tuple[Placement, ...]:
+        return tuple(
+            placement
+            for placement in self.source.placements_for(tensor)
+            if thaw(placement.attributes)["storage_domain"] in self.allowed
+        )
+
+    def placement_fact(
+        self, tensor: TensorSpec, placement: Placement,
+    ) -> PhysicalPlacementFacts | None:
+        if placement not in self.placements_for(tensor):
+            return None
+        return self.source.placement_fact(tensor, placement)
+
+    def validate_live_state(
+        self,
+        tensors: dict[str, TensorSpec],
+        placements: dict[str, Placement],
+    ) -> bool:
+        return all(
+            placement in self.placements_for(tensors[tensor_id])
+            for tensor_id, placement in placements.items()
+        ) and self.source.validate_live_state(tensors, placements)
+
+    def capacity_by_domain(self) -> dict[str, int | None]:
+        return self.source.capacity_by_domain()
+
+    def usage_by_domain(
+        self,
+        tensors: dict[str, TensorSpec],
+        placements: dict[str, Placement],
+    ) -> dict[str, int]:
+        return self.source.usage_by_domain(tensors, placements)
+
+
 def enumerate_tensor_placements(
     tensor: TensorSpec,
     hardware: HardwarePlacementDomain,
@@ -156,22 +238,24 @@ def enumerate_tensor_placements(
     logical_extents = tuple(extent for _name, extent in tensor.shape)
     results = []
     for storage in hardware.storage_domains:
-        for axis_placement in enumerate_axis_placements(
+        for axis_placement in _enumerate_axis_placements(
             len(tensor.shape), storage.physical_axes
         ):
             shard_factors = [1] * len(tensor.shape)
-            for binding in axis_placement.bindings:
-                shard_factors[binding.tensor_axis] *= axis_specs[
-                    binding.physical_axis
-                ].degree
-            if any(
-                extent % factor for extent, factor in zip(
-                    logical_extents, shard_factors, strict=True
+            if axis_placement.mesh_as_line_axis is not None:
+                mesh_axis = axis_placement.mesh_as_line_axis
+                shard_factors[mesh_axis] = prod(
+                    axis_specs[axis].degree for axis in storage.physical_axes
                 )
-            ):
-                continue
+            else:
+                for binding in axis_placement.bindings:
+                    shard_factors[binding.tensor_axis] *= axis_specs[
+                        binding.physical_axis
+                    ].degree
             local_shape = tuple(
-                (name, extent // factor)
+                # MeshTensor uses a uniform, ceiling-rounded local slot.  The
+                # valid extent on trailing cores may be smaller.
+                (name, (extent + factor - 1) // factor)
                 for (name, extent), factor in zip(
                     tensor.shape, shard_factors, strict=True
                 )
@@ -183,14 +267,34 @@ def enumerate_tensor_placements(
             if (storage.capacity_bytes is not None
                     and local_bytes > storage.capacity_bytes):
                 continue
-            bound_axes = {binding.physical_axis for binding in axis_placement.bindings}
-            replication_axes = tuple(
-                axis for axis in storage.physical_axes if axis not in bound_axes
-            )
-            binding_rows = tuple(
-                (binding.physical_axis, logical_axes[binding.tensor_axis])
-                for binding in axis_placement.bindings
-            )
+            if axis_placement.mesh_as_line_axis is not None:
+                replication_axes = ()
+                binding_rows = ()
+                mesh_placement = "mesh_as_line"
+                mesh_as_line_axis = logical_axes[
+                    axis_placement.mesh_as_line_axis
+                ]
+            else:
+                bound_axes = {
+                    binding.physical_axis for binding in axis_placement.bindings
+                }
+                replication_axes = tuple(
+                    axis for axis in storage.physical_axes
+                    if axis not in bound_axes
+                )
+                binding_rows = tuple(
+                    (binding.physical_axis, logical_axes[binding.tensor_axis])
+                    for binding in axis_placement.bindings
+                )
+                mesh_as_line_axis = None
+                mesh_placement = (
+                    "replicated" if not binding_rows
+                    else "row_shard" if len(binding_rows) == 1
+                    and binding_rows[0][0] == "row"
+                    else "col_shard" if len(binding_rows) == 1
+                    and binding_rows[0][0] == "col"
+                    else "full_shard"
+                )
             shard_rows = tuple(
                 (logical_axes[index], factor)
                 for index, factor in enumerate(shard_factors) if factor != 1
@@ -204,6 +308,8 @@ def enumerate_tensor_placements(
                         "owner": storage.owner,
                         "axis_bindings": binding_rows,
                         "replication_axes": replication_axes,
+                        "mesh_placement": mesh_placement,
+                        "mesh_as_line_axis": mesh_as_line_axis,
                         "shard_factors": shard_rows,
                         "local_shape": local_shape,
                         "local_format": local_format,

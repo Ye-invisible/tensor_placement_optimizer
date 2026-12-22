@@ -12,6 +12,40 @@ def _placement(name):
 
 
 class FixedPlacementBaselineTests(unittest.TestCase):
+    def test_relocated_reused_input_discards_old_custody(self):
+        p0, p1 = _placement("p0"), _placement("p1")
+        problem = parse_problem({
+            "schema_version": 1,
+            "tensors": [{"id": name, "shape": {"M": 1}, "dtype": "bf16"}
+                        for name in ("x", "h", "tmp", "y")],
+            "kernels": [
+                {"id": "produce", "operation": "test", "inputs": ["x"], "outputs": ["h"]},
+                {"id": "move", "operation": "test", "inputs": ["h"], "outputs": ["tmp"]},
+                {"id": "reuse", "operation": "test", "inputs": ["h"], "outputs": ["y"]},
+            ],
+            "graph_inputs": ["x"], "graph_outputs": ["y"],
+            "initial_placements": {"x": p0.to_dict()},
+        })
+        owner = self
+
+        class Cost:
+            def evaluate_fixed_inputs(self, kernel, tensors, inventory, artifacts, requested):
+                if kernel.id == "produce":
+                    return (PhysicalKernelCostResult(True, 1, (("h", p0),), (("h", "old-custody"),)),)
+                if kernel.id == "move":
+                    return (PhysicalKernelCostResult(True, 1, (("tmp", p0),),
+                                retained_input_placements=(("h", p1),)),)
+                owner.assertEqual(inventory["h"], p1)
+                owner.assertNotIn("h", artifacts)
+                return (PhysicalKernelCostResult(True, 1, (("y", p0),)),)
+
+        result = execute_fixed_placement_plan(problem, Cost(), (
+            FixedPlacementStep("produce", (("x", p0),), (("h", p0),)),
+            FixedPlacementStep("move", (("h", p1),), (("tmp", p0),)),
+            FixedPlacementStep("reuse", (("h", p1),), (("y", p0),)),
+        ))
+        self.assertEqual(result.total_latency_ns, 3)
+
     def test_executes_exact_manual_path_and_carries_artifact(self):
         p0, p1 = _placement("p0"), _placement("p1")
         problem = parse_problem({

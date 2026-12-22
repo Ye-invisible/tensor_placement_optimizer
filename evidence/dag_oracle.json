@@ -1,0 +1,6882 @@
+[
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        25,
+        49,
+        27
+      ],
+      "B": [
+        3,
+        17,
+        33
+      ],
+      "C": [
+        32,
+        26,
+        20
+      ]
+    },
+    "feasible": 27,
+    "oracle": 58,
+    "exact": 58,
+    "exact_queries": 21,
+    "exact_path": "CCN",
+    "mapping": 58,
+    "mapping_queries": 11,
+    "mapping_path": "CCN",
+    "pruned": 58,
+    "pruned_queries": 14,
+    "pruned_path": "CCN",
+    "beam1": 58,
+    "beam1_queries": 9,
+    "beam1_path": "CCN",
+    "beam4": 58,
+    "beam4_queries": 21,
+    "beam4_path": "CCN"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        25,
+        49,
+        27
+      ],
+      "B": [
+        3,
+        17,
+        33
+      ],
+      "C": [
+        32,
+        26,
+        20
+      ]
+    },
+    "feasible": 27,
+    "oracle": 58,
+    "exact": 58,
+    "exact_queries": 21,
+    "exact_path": "CCN",
+    "mapping": 58,
+    "mapping_queries": 11,
+    "mapping_path": "CCN",
+    "pruned": 58,
+    "pruned_queries": 14,
+    "pruned_path": "CCN",
+    "beam1": 58,
+    "beam1_queries": 9,
+    "beam1_path": "CCN",
+    "beam4": 58,
+    "beam4_queries": 21,
+    "beam4_path": "CCN"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        9,
+        37,
+        49
+      ],
+      "B": [
+        5,
+        17,
+        8
+      ],
+      "C": [
+        32,
+        49,
+        29
+      ]
+    },
+    "feasible": 27,
+    "oracle": 46,
+    "exact": 46,
+    "exact_queries": 21,
+    "exact_path": "CCC",
+    "mapping": 46,
+    "mapping_queries": 10,
+    "mapping_path": "CCC",
+    "pruned": 46,
+    "pruned_queries": 13,
+    "pruned_path": "CCC",
+    "beam1": 46,
+    "beam1_queries": 9,
+    "beam1_path": "CCC",
+    "beam4": 46,
+    "beam4_queries": 21,
+    "beam4_path": "CCC"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        9,
+        37,
+        49
+      ],
+      "B": [
+        5,
+        17,
+        8
+      ],
+      "C": [
+        32,
+        49,
+        29
+      ]
+    },
+    "feasible": 27,
+    "oracle": 46,
+    "exact": 46,
+    "exact_queries": 21,
+    "exact_path": "CCC",
+    "mapping": 46,
+    "mapping_queries": 10,
+    "mapping_path": "CCC",
+    "pruned": 46,
+    "pruned_queries": 13,
+    "pruned_path": "CCC",
+    "beam1": 46,
+    "beam1_queries": 9,
+    "beam1_path": "CCC",
+    "beam4": 46,
+    "beam4_queries": 21,
+    "beam4_path": "CCC"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        4,
+        6,
+        6
+      ],
+      "B": [
+        24,
+        11,
+        48
+      ],
+      "C": [
+        43,
+        20,
+        17
+      ]
+    },
+    "feasible": 27,
+    "oracle": 45,
+    "exact": 45,
+    "exact_queries": 21,
+    "exact_path": "CMM",
+    "mapping": 45,
+    "mapping_queries": 14,
+    "mapping_path": "CMM",
+    "pruned": 45,
+    "pruned_queries": 18,
+    "pruned_path": "CMM",
+    "beam1": 45,
+    "beam1_queries": 9,
+    "beam1_path": "CMM",
+    "beam4": 45,
+    "beam4_queries": 21,
+    "beam4_path": "CMM"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        4,
+        6,
+        6
+      ],
+      "B": [
+        24,
+        11,
+        48
+      ],
+      "C": [
+        43,
+        20,
+        17
+      ]
+    },
+    "feasible": 27,
+    "oracle": 45,
+    "exact": 45,
+    "exact_queries": 21,
+    "exact_path": "CMM",
+    "mapping": 45,
+    "mapping_queries": 14,
+    "mapping_path": "CMM",
+    "pruned": 45,
+    "pruned_queries": 18,
+    "pruned_path": "CMM",
+    "beam1": 45,
+    "beam1_queries": 9,
+    "beam1_path": "CMM",
+    "beam4": 45,
+    "beam4_queries": 21,
+    "beam4_path": "CMM"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        16,
+        38,
+        35
+      ],
+      "B": [
+        9,
+        24,
+        39
+      ],
+      "C": [
+        31,
+        41,
+        38
+      ]
+    },
+    "feasible": 27,
+    "oracle": 56,
+    "exact": 56,
+    "exact_queries": 21,
+    "exact_path": "CCC",
+    "mapping": 56,
+    "mapping_queries": 11,
+    "mapping_path": "CCC",
+    "pruned": 56,
+    "pruned_queries": 13,
+    "pruned_path": "CCC",
+    "beam1": 56,
+    "beam1_queries": 9,
+    "beam1_path": "CCC",
+    "beam4": 56,
+    "beam4_queries": 21,
+    "beam4_path": "CCC"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        16,
+        38,
+        35
+      ],
+      "B": [
+        9,
+        24,
+        39
+      ],
+      "C": [
+        31,
+        41,
+        38
+      ]
+    },
+    "feasible": 27,
+    "oracle": 56,
+    "exact": 56,
+    "exact_queries": 21,
+    "exact_path": "CCC",
+    "mapping": 56,
+    "mapping_queries": 11,
+    "mapping_path": "CCC",
+    "pruned": 56,
+    "pruned_queries": 13,
+    "pruned_path": "CCC",
+    "beam1": 56,
+    "beam1_queries": 9,
+    "beam1_path": "CCC",
+    "beam4": 56,
+    "beam4_queries": 21,
+    "beam4_path": "CCC"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        16,
+        20,
+        7
+      ],
+      "B": [
+        47,
+        26,
+        31
+      ],
+      "C": [
+        10,
+        6,
+        5
+      ]
+    },
+    "feasible": 27,
+    "oracle": 53,
+    "exact": 53,
+    "exact_queries": 21,
+    "exact_path": "NNN",
+    "mapping": 53,
+    "mapping_queries": 11,
+    "mapping_path": "NNN",
+    "pruned": 53,
+    "pruned_queries": 15,
+    "pruned_path": "NNN",
+    "beam1": 58,
+    "beam1_queries": 9,
+    "beam1_path": "CMM",
+    "beam4": 53,
+    "beam4_queries": 21,
+    "beam4_path": "NNN"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        16,
+        20,
+        7
+      ],
+      "B": [
+        47,
+        26,
+        31
+      ],
+      "C": [
+        10,
+        6,
+        5
+      ]
+    },
+    "feasible": 27,
+    "oracle": 53,
+    "exact": 53,
+    "exact_queries": 21,
+    "exact_path": "NNN",
+    "mapping": 53,
+    "mapping_queries": 11,
+    "mapping_path": "NNN",
+    "pruned": 53,
+    "pruned_queries": 15,
+    "pruned_path": "NNN",
+    "beam1": 58,
+    "beam1_queries": 9,
+    "beam1_path": "CMM",
+    "beam4": 53,
+    "beam4_queries": 21,
+    "beam4_path": "NNN"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        40,
+        17,
+        48
+      ],
+      "B": [
+        23,
+        45,
+        48
+      ],
+      "C": [
+        42,
+        34,
+        2
+      ]
+    },
+    "feasible": 27,
+    "oracle": 72,
+    "exact": 72,
+    "exact_queries": 21,
+    "exact_path": "MCN",
+    "mapping": 72,
+    "mapping_queries": 12,
+    "mapping_path": "MCN",
+    "pruned": 72,
+    "pruned_queries": 17,
+    "pruned_path": "MCN",
+    "beam1": 72,
+    "beam1_queries": 9,
+    "beam1_path": "MCN",
+    "beam4": 72,
+    "beam4_queries": 21,
+    "beam4_path": "MCN"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        40,
+        17,
+        48
+      ],
+      "B": [
+        23,
+        45,
+        48
+      ],
+      "C": [
+        42,
+        34,
+        2
+      ]
+    },
+    "feasible": 27,
+    "oracle": 72,
+    "exact": 72,
+    "exact_queries": 21,
+    "exact_path": "MCN",
+    "mapping": 72,
+    "mapping_queries": 12,
+    "mapping_path": "MCN",
+    "pruned": 72,
+    "pruned_queries": 17,
+    "pruned_path": "MCN",
+    "beam1": 72,
+    "beam1_queries": 9,
+    "beam1_path": "MCN",
+    "beam4": 72,
+    "beam4_queries": 21,
+    "beam4_path": "MCN"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        37,
+        6,
+        32
+      ],
+      "B": [
+        49,
+        17,
+        3
+      ],
+      "C": [
+        1,
+        10,
+        43
+      ]
+    },
+    "feasible": 27,
+    "oracle": 43,
+    "exact": 43,
+    "exact_queries": 21,
+    "exact_path": "MMM",
+    "mapping": 43,
+    "mapping_queries": 10,
+    "mapping_path": "MMM",
+    "pruned": 43,
+    "pruned_queries": 16,
+    "pruned_path": "MMM",
+    "beam1": 43,
+    "beam1_queries": 9,
+    "beam1_path": "MMM",
+    "beam4": 43,
+    "beam4_queries": 21,
+    "beam4_path": "MMM"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        37,
+        6,
+        32
+      ],
+      "B": [
+        49,
+        17,
+        3
+      ],
+      "C": [
+        1,
+        10,
+        43
+      ]
+    },
+    "feasible": 27,
+    "oracle": 43,
+    "exact": 43,
+    "exact_queries": 21,
+    "exact_path": "MMM",
+    "mapping": 43,
+    "mapping_queries": 10,
+    "mapping_path": "MMM",
+    "pruned": 43,
+    "pruned_queries": 16,
+    "pruned_path": "MMM",
+    "beam1": 43,
+    "beam1_queries": 9,
+    "beam1_path": "MMM",
+    "beam4": 43,
+    "beam4_queries": 21,
+    "beam4_path": "MMM"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        21,
+        10,
+        26
+      ],
+      "B": [
+        42,
+        4,
+        5
+      ],
+      "C": [
+        35,
+        7,
+        24
+      ]
+    },
+    "feasible": 27,
+    "oracle": 31,
+    "exact": 31,
+    "exact_queries": 21,
+    "exact_path": "MMM",
+    "mapping": 31,
+    "mapping_queries": 10,
+    "mapping_path": "MMM",
+    "pruned": 31,
+    "pruned_queries": 14,
+    "pruned_path": "MMM",
+    "beam1": 31,
+    "beam1_queries": 9,
+    "beam1_path": "MMM",
+    "beam4": 31,
+    "beam4_queries": 21,
+    "beam4_path": "MMM"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        21,
+        10,
+        26
+      ],
+      "B": [
+        42,
+        4,
+        5
+      ],
+      "C": [
+        35,
+        7,
+        24
+      ]
+    },
+    "feasible": 27,
+    "oracle": 31,
+    "exact": 31,
+    "exact_queries": 21,
+    "exact_path": "MMM",
+    "mapping": 31,
+    "mapping_queries": 10,
+    "mapping_path": "MMM",
+    "pruned": 31,
+    "pruned_queries": 14,
+    "pruned_path": "MMM",
+    "beam1": 31,
+    "beam1_queries": 9,
+    "beam1_path": "MMM",
+    "beam4": 31,
+    "beam4_queries": 21,
+    "beam4_path": "MMM"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        15,
+        24,
+        25
+      ],
+      "B": [
+        9,
+        13,
+        46
+      ],
+      "C": [
+        3,
+        6,
+        9
+      ]
+    },
+    "feasible": 27,
+    "oracle": 27,
+    "exact": 27,
+    "exact_queries": 21,
+    "exact_path": "CCC",
+    "mapping": 27,
+    "mapping_queries": 9,
+    "mapping_path": "CCC",
+    "pruned": 27,
+    "pruned_queries": 7,
+    "pruned_path": "CCC",
+    "beam1": 27,
+    "beam1_queries": 9,
+    "beam1_path": "CCC",
+    "beam4": 27,
+    "beam4_queries": 21,
+    "beam4_path": "CCC"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        15,
+        24,
+        25
+      ],
+      "B": [
+        9,
+        13,
+        46
+      ],
+      "C": [
+        3,
+        6,
+        9
+      ]
+    },
+    "feasible": 27,
+    "oracle": 27,
+    "exact": 27,
+    "exact_queries": 21,
+    "exact_path": "CCC",
+    "mapping": 27,
+    "mapping_queries": 9,
+    "mapping_path": "CCC",
+    "pruned": 27,
+    "pruned_queries": 7,
+    "pruned_path": "CCC",
+    "beam1": 27,
+    "beam1_queries": 9,
+    "beam1_path": "CCC",
+    "beam4": 27,
+    "beam4_queries": 21,
+    "beam4_path": "CCC"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        30,
+        40,
+        24
+      ],
+      "B": [
+        18,
+        9,
+        12
+      ],
+      "C": [
+        44,
+        1,
+        22
+      ]
+    },
+    "feasible": 27,
+    "oracle": 50,
+    "exact": 50,
+    "exact_queries": 21,
+    "exact_path": "CMM",
+    "mapping": 59,
+    "mapping_queries": 12,
+    "mapping_path": "CCM",
+    "pruned": 50,
+    "pruned_queries": 15,
+    "pruned_path": "CMM",
+    "beam1": 59,
+    "beam1_queries": 9,
+    "beam1_path": "CCM",
+    "beam4": 50,
+    "beam4_queries": 21,
+    "beam4_path": "CMM"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        30,
+        40,
+        24
+      ],
+      "B": [
+        18,
+        9,
+        12
+      ],
+      "C": [
+        44,
+        1,
+        22
+      ]
+    },
+    "feasible": 27,
+    "oracle": 50,
+    "exact": 50,
+    "exact_queries": 21,
+    "exact_path": "CMM",
+    "mapping": 59,
+    "mapping_queries": 12,
+    "mapping_path": "CCM",
+    "pruned": 50,
+    "pruned_queries": 15,
+    "pruned_path": "CMM",
+    "beam1": 59,
+    "beam1_queries": 9,
+    "beam1_path": "CCM",
+    "beam4": 50,
+    "beam4_queries": 21,
+    "beam4_path": "CMM"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        37,
+        3,
+        28
+      ],
+      "B": [
+        31,
+        37,
+        1
+      ],
+      "C": [
+        14,
+        30,
+        32
+      ]
+    },
+    "feasible": 27,
+    "oracle": 58,
+    "exact": 58,
+    "exact_queries": 21,
+    "exact_path": "MNC",
+    "mapping": 58,
+    "mapping_queries": 13,
+    "mapping_path": "MNC",
+    "pruned": 58,
+    "pruned_queries": 20,
+    "pruned_path": "MNC",
+    "beam1": 58,
+    "beam1_queries": 9,
+    "beam1_path": "MNC",
+    "beam4": 58,
+    "beam4_queries": 21,
+    "beam4_path": "MNC"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        37,
+        3,
+        28
+      ],
+      "B": [
+        31,
+        37,
+        1
+      ],
+      "C": [
+        14,
+        30,
+        32
+      ]
+    },
+    "feasible": 27,
+    "oracle": 58,
+    "exact": 58,
+    "exact_queries": 21,
+    "exact_path": "MNC",
+    "mapping": 58,
+    "mapping_queries": 13,
+    "mapping_path": "MNC",
+    "pruned": 58,
+    "pruned_queries": 20,
+    "pruned_path": "MNC",
+    "beam1": 58,
+    "beam1_queries": 9,
+    "beam1_path": "MNC",
+    "beam4": 58,
+    "beam4_queries": 21,
+    "beam4_path": "MNC"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        29,
+        36,
+        50
+      ],
+      "B": [
+        30,
+        29,
+        33
+      ],
+      "C": [
+        38,
+        13,
+        12
+      ]
+    },
+    "feasible": 27,
+    "oracle": 81,
+    "exact": 81,
+    "exact_queries": 21,
+    "exact_path": "CMM",
+    "mapping": 81,
+    "mapping_queries": 10,
+    "mapping_path": "CCN",
+    "pruned": 81,
+    "pruned_queries": 18,
+    "pruned_path": "CMM",
+    "beam1": 81,
+    "beam1_queries": 9,
+    "beam1_path": "CCN",
+    "beam4": 81,
+    "beam4_queries": 21,
+    "beam4_path": "CMM"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        29,
+        36,
+        50
+      ],
+      "B": [
+        30,
+        29,
+        33
+      ],
+      "C": [
+        38,
+        13,
+        12
+      ]
+    },
+    "feasible": 27,
+    "oracle": 81,
+    "exact": 81,
+    "exact_queries": 21,
+    "exact_path": "CMM",
+    "mapping": 81,
+    "mapping_queries": 10,
+    "mapping_path": "CCN",
+    "pruned": 81,
+    "pruned_queries": 18,
+    "pruned_path": "CMM",
+    "beam1": 81,
+    "beam1_queries": 9,
+    "beam1_path": "CCN",
+    "beam4": 81,
+    "beam4_queries": 21,
+    "beam4_path": "CMM"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        31,
+        18,
+        43
+      ],
+      "B": [
+        34,
+        43,
+        23
+      ],
+      "C": [
+        10,
+        25,
+        1
+      ]
+    },
+    "feasible": 27,
+    "oracle": 65,
+    "exact": 65,
+    "exact_queries": 21,
+    "exact_path": "CNN",
+    "mapping": 65,
+    "mapping_queries": 11,
+    "mapping_path": "CNN",
+    "pruned": 65,
+    "pruned_queries": 15,
+    "pruned_path": "CNN",
+    "beam1": 91,
+    "beam1_queries": 9,
+    "beam1_path": "MMC",
+    "beam4": 65,
+    "beam4_queries": 21,
+    "beam4_path": "CNN"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        31,
+        18,
+        43
+      ],
+      "B": [
+        34,
+        43,
+        23
+      ],
+      "C": [
+        10,
+        25,
+        1
+      ]
+    },
+    "feasible": 27,
+    "oracle": 65,
+    "exact": 65,
+    "exact_queries": 21,
+    "exact_path": "CNN",
+    "mapping": 65,
+    "mapping_queries": 11,
+    "mapping_path": "CNN",
+    "pruned": 65,
+    "pruned_queries": 15,
+    "pruned_path": "CNN",
+    "beam1": 91,
+    "beam1_queries": 9,
+    "beam1_path": "MMC",
+    "beam4": 65,
+    "beam4_queries": 21,
+    "beam4_path": "CNN"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        17,
+        19,
+        44
+      ],
+      "B": [
+        44,
+        12,
+        42
+      ],
+      "C": [
+        15,
+        43,
+        10
+      ]
+    },
+    "feasible": 27,
+    "oracle": 64,
+    "exact": 64,
+    "exact_queries": 21,
+    "exact_path": "CMC",
+    "mapping": 64,
+    "mapping_queries": 14,
+    "mapping_path": "CMC",
+    "pruned": 64,
+    "pruned_queries": 19,
+    "pruned_path": "CMC",
+    "beam1": 64,
+    "beam1_queries": 9,
+    "beam1_path": "CMC",
+    "beam4": 64,
+    "beam4_queries": 21,
+    "beam4_path": "CMC"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        17,
+        19,
+        44
+      ],
+      "B": [
+        44,
+        12,
+        42
+      ],
+      "C": [
+        15,
+        43,
+        10
+      ]
+    },
+    "feasible": 27,
+    "oracle": 64,
+    "exact": 64,
+    "exact_queries": 21,
+    "exact_path": "CMC",
+    "mapping": 64,
+    "mapping_queries": 14,
+    "mapping_path": "CMC",
+    "pruned": 64,
+    "pruned_queries": 19,
+    "pruned_path": "CMC",
+    "beam1": 64,
+    "beam1_queries": 9,
+    "beam1_path": "CMC",
+    "beam4": 64,
+    "beam4_queries": 21,
+    "beam4_path": "CMC"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        7,
+        40,
+        45
+      ],
+      "B": [
+        49,
+        42,
+        34
+      ],
+      "C": [
+        16,
+        18,
+        48
+      ]
+    },
+    "feasible": 27,
+    "oracle": 72,
+    "exact": 72,
+    "exact_queries": 21,
+    "exact_path": "CCC",
+    "mapping": 72,
+    "mapping_queries": 13,
+    "mapping_path": "CCC",
+    "pruned": 72,
+    "pruned_queries": 19,
+    "pruned_path": "CCC",
+    "beam1": 77,
+    "beam1_queries": 9,
+    "beam1_path": "CNC",
+    "beam4": 72,
+    "beam4_queries": 21,
+    "beam4_path": "CCC"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        7,
+        40,
+        45
+      ],
+      "B": [
+        49,
+        42,
+        34
+      ],
+      "C": [
+        16,
+        18,
+        48
+      ]
+    },
+    "feasible": 27,
+    "oracle": 72,
+    "exact": 72,
+    "exact_queries": 21,
+    "exact_path": "CCC",
+    "mapping": 72,
+    "mapping_queries": 13,
+    "mapping_path": "CCC",
+    "pruned": 72,
+    "pruned_queries": 19,
+    "pruned_path": "CCC",
+    "beam1": 77,
+    "beam1_queries": 9,
+    "beam1_path": "CNC",
+    "beam4": 72,
+    "beam4_queries": 21,
+    "beam4_path": "CCC"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        14,
+        1,
+        34
+      ],
+      "B": [
+        48,
+        3,
+        11
+      ],
+      "C": [
+        16,
+        2,
+        4
+      ]
+    },
+    "feasible": 27,
+    "oracle": 16,
+    "exact": 16,
+    "exact_queries": 21,
+    "exact_path": "MMM",
+    "mapping": 16,
+    "mapping_queries": 10,
+    "mapping_path": "MMM",
+    "pruned": 16,
+    "pruned_queries": 14,
+    "pruned_path": "MMM",
+    "beam1": 16,
+    "beam1_queries": 9,
+    "beam1_path": "MMM",
+    "beam4": 16,
+    "beam4_queries": 21,
+    "beam4_path": "MMM"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        14,
+        1,
+        34
+      ],
+      "B": [
+        48,
+        3,
+        11
+      ],
+      "C": [
+        16,
+        2,
+        4
+      ]
+    },
+    "feasible": 27,
+    "oracle": 16,
+    "exact": 16,
+    "exact_queries": 21,
+    "exact_path": "MMM",
+    "mapping": 16,
+    "mapping_queries": 10,
+    "mapping_path": "MMM",
+    "pruned": 16,
+    "pruned_queries": 14,
+    "pruned_path": "MMM",
+    "beam1": 16,
+    "beam1_queries": 9,
+    "beam1_path": "MMM",
+    "beam4": 16,
+    "beam4_queries": 21,
+    "beam4_path": "MMM"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        24,
+        31,
+        31
+      ],
+      "B": [
+        19,
+        27,
+        15
+      ],
+      "C": [
+        29,
+        1,
+        27
+      ]
+    },
+    "feasible": 27,
+    "oracle": 54,
+    "exact": 54,
+    "exact_queries": 21,
+    "exact_path": "CCM",
+    "mapping": 54,
+    "mapping_queries": 11,
+    "mapping_path": "CCM",
+    "pruned": 54,
+    "pruned_queries": 17,
+    "pruned_path": "CCM",
+    "beam1": 54,
+    "beam1_queries": 9,
+    "beam1_path": "CCM",
+    "beam4": 54,
+    "beam4_queries": 21,
+    "beam4_path": "CCM"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        24,
+        31,
+        31
+      ],
+      "B": [
+        19,
+        27,
+        15
+      ],
+      "C": [
+        29,
+        1,
+        27
+      ]
+    },
+    "feasible": 27,
+    "oracle": 54,
+    "exact": 54,
+    "exact_queries": 21,
+    "exact_path": "CCM",
+    "mapping": 54,
+    "mapping_queries": 11,
+    "mapping_path": "CCM",
+    "pruned": 54,
+    "pruned_queries": 17,
+    "pruned_path": "CCM",
+    "beam1": 54,
+    "beam1_queries": 9,
+    "beam1_path": "CCM",
+    "beam4": 54,
+    "beam4_queries": 21,
+    "beam4_path": "CCM"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        34,
+        27,
+        20
+      ],
+      "B": [
+        24,
+        19,
+        12
+      ],
+      "C": [
+        50,
+        46,
+        46
+      ]
+    },
+    "feasible": 27,
+    "oracle": 88,
+    "exact": 88,
+    "exact_queries": 21,
+    "exact_path": "NNN",
+    "mapping": 88,
+    "mapping_queries": 10,
+    "mapping_path": "NNN",
+    "pruned": 88,
+    "pruned_queries": 21,
+    "pruned_path": "NNN",
+    "beam1": 88,
+    "beam1_queries": 9,
+    "beam1_path": "NNN",
+    "beam4": 88,
+    "beam4_queries": 21,
+    "beam4_path": "NNN"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        34,
+        27,
+        20
+      ],
+      "B": [
+        24,
+        19,
+        12
+      ],
+      "C": [
+        50,
+        46,
+        46
+      ]
+    },
+    "feasible": 27,
+    "oracle": 88,
+    "exact": 88,
+    "exact_queries": 21,
+    "exact_path": "NNN",
+    "mapping": 88,
+    "mapping_queries": 10,
+    "mapping_path": "NNN",
+    "pruned": 88,
+    "pruned_queries": 21,
+    "pruned_path": "NNN",
+    "beam1": 88,
+    "beam1_queries": 9,
+    "beam1_path": "NNN",
+    "beam4": 88,
+    "beam4_queries": 21,
+    "beam4_path": "NNN"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        12,
+        8,
+        43
+      ],
+      "B": [
+        29,
+        22,
+        16
+      ],
+      "C": [
+        13,
+        32,
+        41
+      ]
+    },
+    "feasible": 27,
+    "oracle": 54,
+    "exact": 54,
+    "exact_queries": 21,
+    "exact_path": "CCC",
+    "mapping": 54,
+    "mapping_queries": 14,
+    "mapping_path": "CCC",
+    "pruned": 54,
+    "pruned_queries": 17,
+    "pruned_path": "CCC",
+    "beam1": 61,
+    "beam1_queries": 9,
+    "beam1_path": "CNC",
+    "beam4": 54,
+    "beam4_queries": 21,
+    "beam4_path": "CCC"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        12,
+        8,
+        43
+      ],
+      "B": [
+        29,
+        22,
+        16
+      ],
+      "C": [
+        13,
+        32,
+        41
+      ]
+    },
+    "feasible": 27,
+    "oracle": 54,
+    "exact": 54,
+    "exact_queries": 21,
+    "exact_path": "CCC",
+    "mapping": 54,
+    "mapping_queries": 14,
+    "mapping_path": "CCC",
+    "pruned": 54,
+    "pruned_queries": 17,
+    "pruned_path": "CCC",
+    "beam1": 61,
+    "beam1_queries": 9,
+    "beam1_path": "CNC",
+    "beam4": 54,
+    "beam4_queries": 21,
+    "beam4_path": "CCC"
+  },
+  {
+    "graph": "chain",
+    "cap": 1,
+    "costs": {
+      "A": [
+        44,
+        3,
+        34
+      ],
+      "B": [
+        8,
+        33,
+        13
+      ],
+      "C": [
+        26,
+        23,
+        34
+      ]
+    },
+    "feasible": 27,
+    "oracle": 57,
+    "exact": 57,
+    "exact_queries": 21,
+    "exact_path": "MCC",
+    "mapping": 57,
+    "mapping_queries": 15,
+    "mapping_path": "MCC",
+    "pruned": 57,
+    "pruned_queries": 19,
+    "pruned_path": "MCC",
+    "beam1": 57,
+    "beam1_queries": 9,
+    "beam1_path": "MCC",
+    "beam4": 57,
+    "beam4_queries": 21,
+    "beam4_path": "MCC"
+  },
+  {
+    "graph": "chain",
+    "cap": 3,
+    "costs": {
+      "A": [
+        44,
+        3,
+        34
+      ],
+      "B": [
+        8,
+        33,
+        13
+      ],
+      "C": [
+        26,
+        23,
+        34
+      ]
+    },
+    "feasible": 27,
+    "oracle": 57,
+    "exact": 57,
+    "exact_queries": 21,
+    "exact_path": "MCC",
+    "mapping": 57,
+    "mapping_queries": 15,
+    "mapping_path": "MCC",
+    "pruned": 57,
+    "pruned_queries": 19,
+    "pruned_path": "MCC",
+    "beam1": 57,
+    "beam1_queries": 9,
+    "beam1_path": "MCC",
+    "beam4": 57,
+    "beam4_queries": 21,
+    "beam4_path": "MCC"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        25,
+        49,
+        27
+      ],
+      "B": [
+        3,
+        17,
+        33
+      ],
+      "C": [
+        32,
+        26,
+        20
+      ],
+      "D": [
+        31,
+        23,
+        38
+      ]
+    },
+    "feasible": 66,
+    "oracle": 111,
+    "exact": 111,
+    "exact_queries": 108,
+    "exact_path": "NCNC",
+    "mapping": 111,
+    "mapping_queries": 46,
+    "mapping_path": "NCNC",
+    "pruned": 111,
+    "pruned_queries": 78,
+    "pruned_path": "CMMM",
+    "beam1": 125,
+    "beam1_queries": 18,
+    "beam1_path": "CMNM",
+    "beam4": 111,
+    "beam4_queries": 60,
+    "beam4_path": "NCNC"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        25,
+        49,
+        27
+      ],
+      "B": [
+        3,
+        17,
+        33
+      ],
+      "C": [
+        32,
+        26,
+        20
+      ],
+      "D": [
+        31,
+        23,
+        38
+      ]
+    },
+    "feasible": 81,
+    "oracle": 91,
+    "exact": 91,
+    "exact_queries": 120,
+    "exact_path": "CCCC",
+    "mapping": 91,
+    "mapping_queries": 32,
+    "mapping_path": "CCCC",
+    "pruned": 91,
+    "pruned_queries": 62,
+    "pruned_path": "CCCC",
+    "beam1": 99,
+    "beam1_queries": 18,
+    "beam1_path": "CCNC",
+    "beam4": 91,
+    "beam4_queries": 60,
+    "beam4_path": "CCCC"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        9,
+        37,
+        49
+      ],
+      "B": [
+        5,
+        17,
+        8
+      ],
+      "C": [
+        32,
+        49,
+        29
+      ],
+      "D": [
+        31,
+        42,
+        25
+      ]
+    },
+    "feasible": 66,
+    "oracle": 91,
+    "exact": 91,
+    "exact_queries": 108,
+    "exact_path": "CNNN",
+    "mapping": 94,
+    "mapping_queries": 37,
+    "mapping_path": "CNCN",
+    "pruned": 91,
+    "pruned_queries": 61,
+    "pruned_path": "CNNN",
+    "beam1": 94,
+    "beam1_queries": 18,
+    "beam1_path": "CNCN",
+    "beam4": 91,
+    "beam4_queries": 60,
+    "beam4_path": "CNNN"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        9,
+        37,
+        49
+      ],
+      "B": [
+        5,
+        17,
+        8
+      ],
+      "C": [
+        32,
+        49,
+        29
+      ],
+      "D": [
+        31,
+        42,
+        25
+      ]
+    },
+    "feasible": 81,
+    "oracle": 77,
+    "exact": 77,
+    "exact_queries": 120,
+    "exact_path": "CCCC",
+    "mapping": 77,
+    "mapping_queries": 24,
+    "mapping_path": "CCCC",
+    "pruned": 77,
+    "pruned_queries": 54,
+    "pruned_path": "CCCC",
+    "beam1": 77,
+    "beam1_queries": 18,
+    "beam1_path": "CCCC",
+    "beam4": 77,
+    "beam4_queries": 60,
+    "beam4_path": "CCCC"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        4,
+        6,
+        6
+      ],
+      "B": [
+        24,
+        11,
+        48
+      ],
+      "C": [
+        43,
+        20,
+        17
+      ],
+      "D": [
+        39,
+        14,
+        39
+      ]
+    },
+    "feasible": 66,
+    "oracle": 61,
+    "exact": 61,
+    "exact_queries": 108,
+    "exact_path": "MMMM",
+    "mapping": 61,
+    "mapping_queries": 26,
+    "mapping_path": "MMMM",
+    "pruned": 61,
+    "pruned_queries": 40,
+    "pruned_path": "MMMM",
+    "beam1": 86,
+    "beam1_queries": 18,
+    "beam1_path": "CMNM",
+    "beam4": 61,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        4,
+        6,
+        6
+      ],
+      "B": [
+        24,
+        11,
+        48
+      ],
+      "C": [
+        43,
+        20,
+        17
+      ],
+      "D": [
+        39,
+        14,
+        39
+      ]
+    },
+    "feasible": 81,
+    "oracle": 61,
+    "exact": 61,
+    "exact_queries": 120,
+    "exact_path": "MMMM",
+    "mapping": 61,
+    "mapping_queries": 25,
+    "mapping_path": "MMMM",
+    "pruned": 61,
+    "pruned_queries": 46,
+    "pruned_path": "MMMM",
+    "beam1": 86,
+    "beam1_queries": 18,
+    "beam1_path": "CMNM",
+    "beam4": 61,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        16,
+        38,
+        35
+      ],
+      "B": [
+        9,
+        24,
+        39
+      ],
+      "C": [
+        31,
+        41,
+        38
+      ],
+      "D": [
+        5,
+        39,
+        1
+      ]
+    },
+    "feasible": 66,
+    "oracle": 96,
+    "exact": 96,
+    "exact_queries": 108,
+    "exact_path": "CMCC",
+    "mapping": 96,
+    "mapping_queries": 27,
+    "mapping_path": "CMCC",
+    "pruned": 96,
+    "pruned_queries": 35,
+    "pruned_path": "CMCC",
+    "beam1": 96,
+    "beam1_queries": 18,
+    "beam1_path": "CMCC",
+    "beam4": 96,
+    "beam4_queries": 60,
+    "beam4_path": "CMCC"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        16,
+        38,
+        35
+      ],
+      "B": [
+        9,
+        24,
+        39
+      ],
+      "C": [
+        31,
+        41,
+        38
+      ],
+      "D": [
+        5,
+        39,
+        1
+      ]
+    },
+    "feasible": 81,
+    "oracle": 61,
+    "exact": 61,
+    "exact_queries": 120,
+    "exact_path": "CCCC",
+    "mapping": 61,
+    "mapping_queries": 16,
+    "mapping_path": "CCCC",
+    "pruned": 61,
+    "pruned_queries": 17,
+    "pruned_path": "CCCC",
+    "beam1": 61,
+    "beam1_queries": 18,
+    "beam1_path": "CCCC",
+    "beam4": 61,
+    "beam4_queries": 60,
+    "beam4_path": "CCCC"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        16,
+        20,
+        7
+      ],
+      "B": [
+        47,
+        26,
+        31
+      ],
+      "C": [
+        10,
+        6,
+        5
+      ],
+      "D": [
+        2,
+        26,
+        36
+      ]
+    },
+    "feasible": 66,
+    "oracle": 74,
+    "exact": 74,
+    "exact_queries": 108,
+    "exact_path": "CMCC",
+    "mapping": 74,
+    "mapping_queries": 31,
+    "mapping_path": "CMCC",
+    "pruned": 74,
+    "pruned_queries": 42,
+    "pruned_path": "CMCC",
+    "beam1": 74,
+    "beam1_queries": 18,
+    "beam1_path": "CMCC",
+    "beam4": 74,
+    "beam4_queries": 60,
+    "beam4_path": "CMCC"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        16,
+        20,
+        7
+      ],
+      "B": [
+        47,
+        26,
+        31
+      ],
+      "C": [
+        10,
+        6,
+        5
+      ],
+      "D": [
+        2,
+        26,
+        36
+      ]
+    },
+    "feasible": 81,
+    "oracle": 74,
+    "exact": 74,
+    "exact_queries": 120,
+    "exact_path": "CMCC",
+    "mapping": 74,
+    "mapping_queries": 26,
+    "mapping_path": "CMCC",
+    "pruned": 74,
+    "pruned_queries": 46,
+    "pruned_path": "CMCC",
+    "beam1": 74,
+    "beam1_queries": 18,
+    "beam1_path": "CMCC",
+    "beam4": 74,
+    "beam4_queries": 60,
+    "beam4_path": "CMCC"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        40,
+        17,
+        48
+      ],
+      "B": [
+        23,
+        45,
+        48
+      ],
+      "C": [
+        42,
+        34,
+        2
+      ],
+      "D": [
+        30,
+        50,
+        16
+      ]
+    },
+    "feasible": 66,
+    "oracle": 108,
+    "exact": 108,
+    "exact_queries": 108,
+    "exact_path": "MCNN",
+    "mapping": 108,
+    "mapping_queries": 40,
+    "mapping_path": "MCNN",
+    "pruned": 108,
+    "pruned_queries": 64,
+    "pruned_path": "MCNN",
+    "beam1": 108,
+    "beam1_queries": 18,
+    "beam1_path": "MCNN",
+    "beam4": 108,
+    "beam4_queries": 60,
+    "beam4_path": "MCNN"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        40,
+        17,
+        48
+      ],
+      "B": [
+        23,
+        45,
+        48
+      ],
+      "C": [
+        42,
+        34,
+        2
+      ],
+      "D": [
+        30,
+        50,
+        16
+      ]
+    },
+    "feasible": 81,
+    "oracle": 101,
+    "exact": 101,
+    "exact_queries": 120,
+    "exact_path": "CCNN",
+    "mapping": 101,
+    "mapping_queries": 38,
+    "mapping_path": "CCNN",
+    "pruned": 101,
+    "pruned_queries": 69,
+    "pruned_path": "CCNN",
+    "beam1": 108,
+    "beam1_queries": 18,
+    "beam1_path": "MCNN",
+    "beam4": 101,
+    "beam4_queries": 60,
+    "beam4_path": "CCNN"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        37,
+        6,
+        32
+      ],
+      "B": [
+        49,
+        17,
+        3
+      ],
+      "C": [
+        1,
+        10,
+        43
+      ],
+      "D": [
+        38,
+        31,
+        49
+      ]
+    },
+    "feasible": 66,
+    "oracle": 74,
+    "exact": 74,
+    "exact_queries": 108,
+    "exact_path": "MMMM",
+    "mapping": 74,
+    "mapping_queries": 33,
+    "mapping_path": "MMMM",
+    "pruned": 74,
+    "pruned_queries": 65,
+    "pruned_path": "MMMM",
+    "beam1": 74,
+    "beam1_queries": 18,
+    "beam1_path": "MMMM",
+    "beam4": 74,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        37,
+        6,
+        32
+      ],
+      "B": [
+        49,
+        17,
+        3
+      ],
+      "C": [
+        1,
+        10,
+        43
+      ],
+      "D": [
+        38,
+        31,
+        49
+      ]
+    },
+    "feasible": 81,
+    "oracle": 74,
+    "exact": 74,
+    "exact_queries": 120,
+    "exact_path": "MMMM",
+    "mapping": 74,
+    "mapping_queries": 28,
+    "mapping_path": "MMMM",
+    "pruned": 74,
+    "pruned_queries": 70,
+    "pruned_path": "MMMM",
+    "beam1": 74,
+    "beam1_queries": 18,
+    "beam1_path": "MMMM",
+    "beam4": 74,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        21,
+        10,
+        26
+      ],
+      "B": [
+        42,
+        4,
+        5
+      ],
+      "C": [
+        35,
+        7,
+        24
+      ],
+      "D": [
+        38,
+        4,
+        33
+      ]
+    },
+    "feasible": 66,
+    "oracle": 35,
+    "exact": 35,
+    "exact_queries": 108,
+    "exact_path": "MMMM",
+    "mapping": 35,
+    "mapping_queries": 21,
+    "mapping_path": "MMMM",
+    "pruned": 35,
+    "pruned_queries": 37,
+    "pruned_path": "MMMM",
+    "beam1": 35,
+    "beam1_queries": 18,
+    "beam1_path": "MMMM",
+    "beam4": 35,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        21,
+        10,
+        26
+      ],
+      "B": [
+        42,
+        4,
+        5
+      ],
+      "C": [
+        35,
+        7,
+        24
+      ],
+      "D": [
+        38,
+        4,
+        33
+      ]
+    },
+    "feasible": 81,
+    "oracle": 35,
+    "exact": 35,
+    "exact_queries": 120,
+    "exact_path": "MMMM",
+    "mapping": 35,
+    "mapping_queries": 21,
+    "mapping_path": "MMMM",
+    "pruned": 35,
+    "pruned_queries": 41,
+    "pruned_path": "MMMM",
+    "beam1": 35,
+    "beam1_queries": 18,
+    "beam1_path": "MMMM",
+    "beam4": 35,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        15,
+        24,
+        25
+      ],
+      "B": [
+        9,
+        13,
+        46
+      ],
+      "C": [
+        3,
+        6,
+        9
+      ],
+      "D": [
+        16,
+        33,
+        14
+      ]
+    },
+    "feasible": 66,
+    "oracle": 67,
+    "exact": 67,
+    "exact_queries": 108,
+    "exact_path": "CMCC",
+    "mapping": 67,
+    "mapping_queries": 28,
+    "mapping_path": "CMCC",
+    "pruned": 67,
+    "pruned_queries": 37,
+    "pruned_path": "CMCC",
+    "beam1": 67,
+    "beam1_queries": 18,
+    "beam1_path": "CMCC",
+    "beam4": 67,
+    "beam4_queries": 60,
+    "beam4_path": "CMCC"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        15,
+        24,
+        25
+      ],
+      "B": [
+        9,
+        13,
+        46
+      ],
+      "C": [
+        3,
+        6,
+        9
+      ],
+      "D": [
+        16,
+        33,
+        14
+      ]
+    },
+    "feasible": 81,
+    "oracle": 43,
+    "exact": 43,
+    "exact_queries": 120,
+    "exact_path": "CCCC",
+    "mapping": 43,
+    "mapping_queries": 18,
+    "mapping_path": "CCCC",
+    "pruned": 43,
+    "pruned_queries": 20,
+    "pruned_path": "CCCC",
+    "beam1": 43,
+    "beam1_queries": 18,
+    "beam1_path": "CCCC",
+    "beam4": 43,
+    "beam4_queries": 60,
+    "beam4_path": "CCCC"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        30,
+        40,
+        24
+      ],
+      "B": [
+        18,
+        9,
+        12
+      ],
+      "C": [
+        44,
+        1,
+        22
+      ],
+      "D": [
+        33,
+        30,
+        39
+      ]
+    },
+    "feasible": 66,
+    "oracle": 90,
+    "exact": 90,
+    "exact_queries": 108,
+    "exact_path": "CMMM",
+    "mapping": 90,
+    "mapping_queries": 39,
+    "mapping_path": "MMMM",
+    "pruned": 90,
+    "pruned_queries": 62,
+    "pruned_path": "MMMM",
+    "beam1": 90,
+    "beam1_queries": 18,
+    "beam1_path": "CMMM",
+    "beam4": 90,
+    "beam4_queries": 60,
+    "beam4_path": "CMMM"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        30,
+        40,
+        24
+      ],
+      "B": [
+        18,
+        9,
+        12
+      ],
+      "C": [
+        44,
+        1,
+        22
+      ],
+      "D": [
+        33,
+        30,
+        39
+      ]
+    },
+    "feasible": 81,
+    "oracle": 90,
+    "exact": 90,
+    "exact_queries": 120,
+    "exact_path": "CMMM",
+    "mapping": 90,
+    "mapping_queries": 37,
+    "mapping_path": "MMMM",
+    "pruned": 90,
+    "pruned_queries": 74,
+    "pruned_path": "MMMM",
+    "beam1": 99,
+    "beam1_queries": 18,
+    "beam1_path": "CCMM",
+    "beam4": 90,
+    "beam4_queries": 60,
+    "beam4_path": "CMMM"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        37,
+        3,
+        28
+      ],
+      "B": [
+        31,
+        37,
+        1
+      ],
+      "C": [
+        14,
+        30,
+        32
+      ],
+      "D": [
+        18,
+        42,
+        11
+      ]
+    },
+    "feasible": 66,
+    "oracle": 79,
+    "exact": 79,
+    "exact_queries": 108,
+    "exact_path": "MNCN",
+    "mapping": 79,
+    "mapping_queries": 34,
+    "mapping_path": "MNCN",
+    "pruned": 79,
+    "pruned_queries": 51,
+    "pruned_path": "MNCN",
+    "beam1": 79,
+    "beam1_queries": 18,
+    "beam1_path": "MNCN",
+    "beam4": 79,
+    "beam4_queries": 60,
+    "beam4_path": "MNCN"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        37,
+        3,
+        28
+      ],
+      "B": [
+        31,
+        37,
+        1
+      ],
+      "C": [
+        14,
+        30,
+        32
+      ],
+      "D": [
+        18,
+        42,
+        11
+      ]
+    },
+    "feasible": 81,
+    "oracle": 79,
+    "exact": 79,
+    "exact_queries": 120,
+    "exact_path": "MNCN",
+    "mapping": 79,
+    "mapping_queries": 28,
+    "mapping_path": "MNCN",
+    "pruned": 79,
+    "pruned_queries": 53,
+    "pruned_path": "MNCN",
+    "beam1": 79,
+    "beam1_queries": 18,
+    "beam1_path": "MNCN",
+    "beam4": 79,
+    "beam4_queries": 60,
+    "beam4_path": "MNCN"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        29,
+        36,
+        50
+      ],
+      "B": [
+        30,
+        29,
+        33
+      ],
+      "C": [
+        38,
+        13,
+        12
+      ],
+      "D": [
+        33,
+        31,
+        41
+      ]
+    },
+    "feasible": 66,
+    "oracle": 119,
+    "exact": 119,
+    "exact_queries": 108,
+    "exact_path": "MMMM",
+    "mapping": 119,
+    "mapping_queries": 40,
+    "mapping_path": "MMMM",
+    "pruned": 119,
+    "pruned_queries": 75,
+    "pruned_path": "MMMM",
+    "beam1": 141,
+    "beam1_queries": 18,
+    "beam1_path": "CMNM",
+    "beam4": 119,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        29,
+        36,
+        50
+      ],
+      "B": [
+        30,
+        29,
+        33
+      ],
+      "C": [
+        38,
+        13,
+        12
+      ],
+      "D": [
+        33,
+        31,
+        41
+      ]
+    },
+    "feasible": 81,
+    "oracle": 119,
+    "exact": 119,
+    "exact_queries": 120,
+    "exact_path": "MMMM",
+    "mapping": 119,
+    "mapping_queries": 40,
+    "mapping_path": "MMMM",
+    "pruned": 119,
+    "pruned_queries": 97,
+    "pruned_path": "MMMM",
+    "beam1": 124,
+    "beam1_queries": 18,
+    "beam1_path": "CCNC",
+    "beam4": 119,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        31,
+        18,
+        43
+      ],
+      "B": [
+        34,
+        43,
+        23
+      ],
+      "C": [
+        10,
+        25,
+        1
+      ],
+      "D": [
+        24,
+        31,
+        18
+      ]
+    },
+    "feasible": 66,
+    "oracle": 93,
+    "exact": 93,
+    "exact_queries": 108,
+    "exact_path": "CNNN",
+    "mapping": 95,
+    "mapping_queries": 34,
+    "mapping_path": "NNNN",
+    "pruned": 93,
+    "pruned_queries": 46,
+    "pruned_path": "CNNN",
+    "beam1": 125,
+    "beam1_queries": 18,
+    "beam1_path": "MMCC",
+    "beam4": 93,
+    "beam4_queries": 60,
+    "beam4_path": "CNNN"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        31,
+        18,
+        43
+      ],
+      "B": [
+        34,
+        43,
+        23
+      ],
+      "C": [
+        10,
+        25,
+        1
+      ],
+      "D": [
+        24,
+        31,
+        18
+      ]
+    },
+    "feasible": 81,
+    "oracle": 93,
+    "exact": 93,
+    "exact_queries": 120,
+    "exact_path": "CNNN",
+    "mapping": 95,
+    "mapping_queries": 33,
+    "mapping_path": "NNNN",
+    "pruned": 93,
+    "pruned_queries": 53,
+    "pruned_path": "CNNN",
+    "beam1": 125,
+    "beam1_queries": 18,
+    "beam1_path": "MMCC",
+    "beam4": 93,
+    "beam4_queries": 60,
+    "beam4_path": "CNNN"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        17,
+        19,
+        44
+      ],
+      "B": [
+        44,
+        12,
+        42
+      ],
+      "C": [
+        15,
+        43,
+        10
+      ],
+      "D": [
+        15,
+        42,
+        47
+      ]
+    },
+    "feasible": 66,
+    "oracle": 79,
+    "exact": 79,
+    "exact_queries": 108,
+    "exact_path": "CMCC",
+    "mapping": 79,
+    "mapping_queries": 33,
+    "mapping_path": "CMCC",
+    "pruned": 79,
+    "pruned_queries": 34,
+    "pruned_path": "CMCC",
+    "beam1": 79,
+    "beam1_queries": 18,
+    "beam1_path": "CMCC",
+    "beam4": 79,
+    "beam4_queries": 60,
+    "beam4_path": "CMCC"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        17,
+        19,
+        44
+      ],
+      "B": [
+        44,
+        12,
+        42
+      ],
+      "C": [
+        15,
+        43,
+        10
+      ],
+      "D": [
+        15,
+        42,
+        47
+      ]
+    },
+    "feasible": 81,
+    "oracle": 79,
+    "exact": 79,
+    "exact_queries": 120,
+    "exact_path": "CMCC",
+    "mapping": 79,
+    "mapping_queries": 27,
+    "mapping_path": "CMCC",
+    "pruned": 79,
+    "pruned_queries": 49,
+    "pruned_path": "CMCC",
+    "beam1": 79,
+    "beam1_queries": 18,
+    "beam1_path": "CMCC",
+    "beam4": 79,
+    "beam4_queries": 60,
+    "beam4_path": "CMCC"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        7,
+        40,
+        45
+      ],
+      "B": [
+        49,
+        42,
+        34
+      ],
+      "C": [
+        16,
+        18,
+        48
+      ],
+      "D": [
+        17,
+        19,
+        47
+      ]
+    },
+    "feasible": 66,
+    "oracle": 94,
+    "exact": 94,
+    "exact_queries": 108,
+    "exact_path": "CNCC",
+    "mapping": 94,
+    "mapping_queries": 32,
+    "mapping_path": "CNCC",
+    "pruned": 94,
+    "pruned_queries": 40,
+    "pruned_path": "CNCC",
+    "beam1": 94,
+    "beam1_queries": 18,
+    "beam1_path": "CNCC",
+    "beam4": 94,
+    "beam4_queries": 60,
+    "beam4_path": "CNCC"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        7,
+        40,
+        45
+      ],
+      "B": [
+        49,
+        42,
+        34
+      ],
+      "C": [
+        16,
+        18,
+        48
+      ],
+      "D": [
+        17,
+        19,
+        47
+      ]
+    },
+    "feasible": 81,
+    "oracle": 89,
+    "exact": 89,
+    "exact_queries": 120,
+    "exact_path": "CCCC",
+    "mapping": 89,
+    "mapping_queries": 24,
+    "mapping_path": "CCCC",
+    "pruned": 89,
+    "pruned_queries": 43,
+    "pruned_path": "CCCC",
+    "beam1": 94,
+    "beam1_queries": 18,
+    "beam1_path": "CNCC",
+    "beam4": 89,
+    "beam4_queries": 60,
+    "beam4_path": "CCCC"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        14,
+        1,
+        34
+      ],
+      "B": [
+        48,
+        3,
+        11
+      ],
+      "C": [
+        16,
+        2,
+        4
+      ],
+      "D": [
+        44,
+        10,
+        45
+      ]
+    },
+    "feasible": 66,
+    "oracle": 26,
+    "exact": 26,
+    "exact_queries": 108,
+    "exact_path": "MMMM",
+    "mapping": 26,
+    "mapping_queries": 23,
+    "mapping_path": "MMMM",
+    "pruned": 26,
+    "pruned_queries": 36,
+    "pruned_path": "MMMM",
+    "beam1": 26,
+    "beam1_queries": 18,
+    "beam1_path": "MMMM",
+    "beam4": 26,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        14,
+        1,
+        34
+      ],
+      "B": [
+        48,
+        3,
+        11
+      ],
+      "C": [
+        16,
+        2,
+        4
+      ],
+      "D": [
+        44,
+        10,
+        45
+      ]
+    },
+    "feasible": 81,
+    "oracle": 26,
+    "exact": 26,
+    "exact_queries": 120,
+    "exact_path": "MMMM",
+    "mapping": 26,
+    "mapping_queries": 23,
+    "mapping_path": "MMMM",
+    "pruned": 26,
+    "pruned_queries": 43,
+    "pruned_path": "MMMM",
+    "beam1": 26,
+    "beam1_queries": 18,
+    "beam1_path": "MMMM",
+    "beam4": 26,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        24,
+        31,
+        31
+      ],
+      "B": [
+        19,
+        27,
+        15
+      ],
+      "C": [
+        29,
+        1,
+        27
+      ],
+      "D": [
+        43,
+        46,
+        17
+      ]
+    },
+    "feasible": 66,
+    "oracle": 97,
+    "exact": 97,
+    "exact_queries": 108,
+    "exact_path": "CNMN",
+    "mapping": 97,
+    "mapping_queries": 40,
+    "mapping_path": "CNMN",
+    "pruned": 97,
+    "pruned_queries": 76,
+    "pruned_path": "CNMN",
+    "beam1": 97,
+    "beam1_queries": 18,
+    "beam1_path": "CNMN",
+    "beam4": 97,
+    "beam4_queries": 60,
+    "beam4_path": "CNMN"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        24,
+        31,
+        31
+      ],
+      "B": [
+        19,
+        27,
+        15
+      ],
+      "C": [
+        29,
+        1,
+        27
+      ],
+      "D": [
+        43,
+        46,
+        17
+      ]
+    },
+    "feasible": 81,
+    "oracle": 97,
+    "exact": 97,
+    "exact_queries": 120,
+    "exact_path": "CNMN",
+    "mapping": 100,
+    "mapping_queries": 38,
+    "mapping_path": "NNNN",
+    "pruned": 97,
+    "pruned_queries": 93,
+    "pruned_path": "CNMN",
+    "beam1": 101,
+    "beam1_queries": 18,
+    "beam1_path": "CCMN",
+    "beam4": 97,
+    "beam4_queries": 60,
+    "beam4_path": "CNMN"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        34,
+        27,
+        20
+      ],
+      "B": [
+        24,
+        19,
+        12
+      ],
+      "C": [
+        50,
+        46,
+        46
+      ],
+      "D": [
+        35,
+        43,
+        18
+      ]
+    },
+    "feasible": 66,
+    "oracle": 106,
+    "exact": 106,
+    "exact_queries": 108,
+    "exact_path": "NNNN",
+    "mapping": 106,
+    "mapping_queries": 20,
+    "mapping_path": "NNNN",
+    "pruned": 106,
+    "pruned_queries": 41,
+    "pruned_path": "NNNN",
+    "beam1": 106,
+    "beam1_queries": 18,
+    "beam1_path": "NNNN",
+    "beam4": 106,
+    "beam4_queries": 60,
+    "beam4_path": "NNNN"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        34,
+        27,
+        20
+      ],
+      "B": [
+        24,
+        19,
+        12
+      ],
+      "C": [
+        50,
+        46,
+        46
+      ],
+      "D": [
+        35,
+        43,
+        18
+      ]
+    },
+    "feasible": 81,
+    "oracle": 106,
+    "exact": 106,
+    "exact_queries": 120,
+    "exact_path": "NNNN",
+    "mapping": 106,
+    "mapping_queries": 16,
+    "mapping_path": "NNNN",
+    "pruned": 106,
+    "pruned_queries": 45,
+    "pruned_path": "NNNN",
+    "beam1": 106,
+    "beam1_queries": 18,
+    "beam1_path": "NNNN",
+    "beam4": 106,
+    "beam4_queries": 60,
+    "beam4_path": "NNNN"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        12,
+        8,
+        43
+      ],
+      "B": [
+        29,
+        22,
+        16
+      ],
+      "C": [
+        13,
+        32,
+        41
+      ],
+      "D": [
+        32,
+        12,
+        31
+      ]
+    },
+    "feasible": 66,
+    "oracle": 79,
+    "exact": 79,
+    "exact_queries": 108,
+    "exact_path": "CMCM",
+    "mapping": 79,
+    "mapping_queries": 34,
+    "mapping_path": "CMCM",
+    "pruned": 79,
+    "pruned_queries": 50,
+    "pruned_path": "CMCM",
+    "beam1": 92,
+    "beam1_queries": 18,
+    "beam1_path": "CNCN",
+    "beam4": 79,
+    "beam4_queries": 60,
+    "beam4_path": "CMCM"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        12,
+        8,
+        43
+      ],
+      "B": [
+        29,
+        22,
+        16
+      ],
+      "C": [
+        13,
+        32,
+        41
+      ],
+      "D": [
+        32,
+        12,
+        31
+      ]
+    },
+    "feasible": 81,
+    "oracle": 79,
+    "exact": 79,
+    "exact_queries": 120,
+    "exact_path": "CMCM",
+    "mapping": 84,
+    "mapping_queries": 36,
+    "mapping_path": "MMMM",
+    "pruned": 79,
+    "pruned_queries": 60,
+    "pruned_path": "CMCM",
+    "beam1": 92,
+    "beam1_queries": 18,
+    "beam1_path": "CNCN",
+    "beam4": 79,
+    "beam4_queries": 60,
+    "beam4_path": "CMCM"
+  },
+  {
+    "graph": "diamond",
+    "cap": 1,
+    "costs": {
+      "A": [
+        44,
+        3,
+        34
+      ],
+      "B": [
+        8,
+        33,
+        13
+      ],
+      "C": [
+        26,
+        23,
+        34
+      ],
+      "D": [
+        19,
+        38,
+        10
+      ]
+    },
+    "feasible": 66,
+    "oracle": 83,
+    "exact": 83,
+    "exact_queries": 108,
+    "exact_path": "MCMC",
+    "mapping": 83,
+    "mapping_queries": 30,
+    "mapping_path": "MCMC",
+    "pruned": 83,
+    "pruned_queries": 67,
+    "pruned_path": "MCMC",
+    "beam1": 83,
+    "beam1_queries": 18,
+    "beam1_path": "MCMC",
+    "beam4": 83,
+    "beam4_queries": 60,
+    "beam4_path": "MCMC"
+  },
+  {
+    "graph": "diamond",
+    "cap": 3,
+    "costs": {
+      "A": [
+        44,
+        3,
+        34
+      ],
+      "B": [
+        8,
+        33,
+        13
+      ],
+      "C": [
+        26,
+        23,
+        34
+      ],
+      "D": [
+        19,
+        38,
+        10
+      ]
+    },
+    "feasible": 81,
+    "oracle": 83,
+    "exact": 83,
+    "exact_queries": 120,
+    "exact_path": "MCMC",
+    "mapping": 83,
+    "mapping_queries": 30,
+    "mapping_path": "MCMC",
+    "pruned": 83,
+    "pruned_queries": 58,
+    "pruned_path": "MCMC",
+    "beam1": 83,
+    "beam1_queries": 18,
+    "beam1_path": "MCMC",
+    "beam4": 83,
+    "beam4_queries": 60,
+    "beam4_path": "MCMC"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        25,
+        49,
+        27
+      ],
+      "B": [
+        3,
+        17,
+        33
+      ],
+      "C": [
+        32,
+        26,
+        20
+      ],
+      "D": [
+        31,
+        23,
+        38
+      ]
+    },
+    "feasible": 66,
+    "oracle": 111,
+    "exact": 111,
+    "exact_queries": 108,
+    "exact_path": "CMMM",
+    "mapping": 111,
+    "mapping_queries": 36,
+    "mapping_path": "CMMM",
+    "pruned": 111,
+    "pruned_queries": 76,
+    "pruned_path": "CMMM",
+    "beam1": 111,
+    "beam1_queries": 18,
+    "beam1_path": "CMMM",
+    "beam4": 111,
+    "beam4_queries": 60,
+    "beam4_path": "CMMM"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        25,
+        49,
+        27
+      ],
+      "B": [
+        3,
+        17,
+        33
+      ],
+      "C": [
+        32,
+        26,
+        20
+      ],
+      "D": [
+        31,
+        23,
+        38
+      ]
+    },
+    "feasible": 81,
+    "oracle": 91,
+    "exact": 91,
+    "exact_queries": 120,
+    "exact_path": "CCCC",
+    "mapping": 91,
+    "mapping_queries": 33,
+    "mapping_path": "CCCC",
+    "pruned": 91,
+    "pruned_queries": 64,
+    "pruned_path": "CCCC",
+    "beam1": 99,
+    "beam1_queries": 18,
+    "beam1_path": "CCNC",
+    "beam4": 91,
+    "beam4_queries": 60,
+    "beam4_path": "CCCC"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        9,
+        37,
+        49
+      ],
+      "B": [
+        5,
+        17,
+        8
+      ],
+      "C": [
+        32,
+        49,
+        29
+      ],
+      "D": [
+        31,
+        42,
+        25
+      ]
+    },
+    "feasible": 66,
+    "oracle": 91,
+    "exact": 91,
+    "exact_queries": 108,
+    "exact_path": "CNNN",
+    "mapping": 91,
+    "mapping_queries": 37,
+    "mapping_path": "CNNN",
+    "pruned": 91,
+    "pruned_queries": 64,
+    "pruned_path": "CNNN",
+    "beam1": 91,
+    "beam1_queries": 18,
+    "beam1_path": "CNNN",
+    "beam4": 91,
+    "beam4_queries": 60,
+    "beam4_path": "CNNN"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        9,
+        37,
+        49
+      ],
+      "B": [
+        5,
+        17,
+        8
+      ],
+      "C": [
+        32,
+        49,
+        29
+      ],
+      "D": [
+        31,
+        42,
+        25
+      ]
+    },
+    "feasible": 81,
+    "oracle": 77,
+    "exact": 77,
+    "exact_queries": 120,
+    "exact_path": "CCCC",
+    "mapping": 77,
+    "mapping_queries": 22,
+    "mapping_path": "CCCC",
+    "pruned": 77,
+    "pruned_queries": 46,
+    "pruned_path": "CCCC",
+    "beam1": 77,
+    "beam1_queries": 18,
+    "beam1_path": "CCCC",
+    "beam4": 77,
+    "beam4_queries": 60,
+    "beam4_path": "CCCC"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        4,
+        6,
+        6
+      ],
+      "B": [
+        24,
+        11,
+        48
+      ],
+      "C": [
+        43,
+        20,
+        17
+      ],
+      "D": [
+        39,
+        14,
+        39
+      ]
+    },
+    "feasible": 66,
+    "oracle": 61,
+    "exact": 61,
+    "exact_queries": 108,
+    "exact_path": "MMMM",
+    "mapping": 61,
+    "mapping_queries": 28,
+    "mapping_path": "MMMM",
+    "pruned": 61,
+    "pruned_queries": 42,
+    "pruned_path": "MMMM",
+    "beam1": 69,
+    "beam1_queries": 18,
+    "beam1_path": "CMMM",
+    "beam4": 61,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        4,
+        6,
+        6
+      ],
+      "B": [
+        24,
+        11,
+        48
+      ],
+      "C": [
+        43,
+        20,
+        17
+      ],
+      "D": [
+        39,
+        14,
+        39
+      ]
+    },
+    "feasible": 81,
+    "oracle": 61,
+    "exact": 61,
+    "exact_queries": 120,
+    "exact_path": "MMMM",
+    "mapping": 61,
+    "mapping_queries": 27,
+    "mapping_path": "MMMM",
+    "pruned": 61,
+    "pruned_queries": 48,
+    "pruned_path": "MMMM",
+    "beam1": 69,
+    "beam1_queries": 18,
+    "beam1_path": "CMMM",
+    "beam4": 61,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        16,
+        38,
+        35
+      ],
+      "B": [
+        9,
+        24,
+        39
+      ],
+      "C": [
+        31,
+        41,
+        38
+      ],
+      "D": [
+        5,
+        39,
+        1
+      ]
+    },
+    "feasible": 66,
+    "oracle": 106,
+    "exact": 106,
+    "exact_queries": 108,
+    "exact_path": "CMMC",
+    "mapping": 106,
+    "mapping_queries": 30,
+    "mapping_path": "NCCN",
+    "pruned": 106,
+    "pruned_queries": 42,
+    "pruned_path": "CMMC",
+    "beam1": 106,
+    "beam1_queries": 18,
+    "beam1_path": "CMMC",
+    "beam4": 106,
+    "beam4_queries": 60,
+    "beam4_path": "CMMC"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        16,
+        38,
+        35
+      ],
+      "B": [
+        9,
+        24,
+        39
+      ],
+      "C": [
+        31,
+        41,
+        38
+      ],
+      "D": [
+        5,
+        39,
+        1
+      ]
+    },
+    "feasible": 81,
+    "oracle": 61,
+    "exact": 61,
+    "exact_queries": 120,
+    "exact_path": "CCCC",
+    "mapping": 61,
+    "mapping_queries": 15,
+    "mapping_path": "CCCC",
+    "pruned": 61,
+    "pruned_queries": 16,
+    "pruned_path": "CCCC",
+    "beam1": 61,
+    "beam1_queries": 18,
+    "beam1_path": "CCCC",
+    "beam4": 61,
+    "beam4_queries": 60,
+    "beam4_path": "CCCC"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        16,
+        20,
+        7
+      ],
+      "B": [
+        47,
+        26,
+        31
+      ],
+      "C": [
+        10,
+        6,
+        5
+      ],
+      "D": [
+        2,
+        26,
+        36
+      ]
+    },
+    "feasible": 66,
+    "oracle": 70,
+    "exact": 70,
+    "exact_queries": 108,
+    "exact_path": "CMMC",
+    "mapping": 70,
+    "mapping_queries": 31,
+    "mapping_path": "CMMC",
+    "pruned": 70,
+    "pruned_queries": 33,
+    "pruned_path": "CMMC",
+    "beam1": 70,
+    "beam1_queries": 18,
+    "beam1_path": "CMMC",
+    "beam4": 70,
+    "beam4_queries": 60,
+    "beam4_path": "CMMC"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        16,
+        20,
+        7
+      ],
+      "B": [
+        47,
+        26,
+        31
+      ],
+      "C": [
+        10,
+        6,
+        5
+      ],
+      "D": [
+        2,
+        26,
+        36
+      ]
+    },
+    "feasible": 81,
+    "oracle": 70,
+    "exact": 70,
+    "exact_queries": 120,
+    "exact_path": "CMMC",
+    "mapping": 70,
+    "mapping_queries": 26,
+    "mapping_path": "CMMC",
+    "pruned": 70,
+    "pruned_queries": 45,
+    "pruned_path": "CMMC",
+    "beam1": 70,
+    "beam1_queries": 18,
+    "beam1_path": "CMMC",
+    "beam4": 70,
+    "beam4_queries": 60,
+    "beam4_path": "CMMC"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        40,
+        17,
+        48
+      ],
+      "B": [
+        23,
+        45,
+        48
+      ],
+      "C": [
+        42,
+        34,
+        2
+      ],
+      "D": [
+        30,
+        50,
+        16
+      ]
+    },
+    "feasible": 66,
+    "oracle": 108,
+    "exact": 108,
+    "exact_queries": 108,
+    "exact_path": "MCNN",
+    "mapping": 108,
+    "mapping_queries": 37,
+    "mapping_path": "MCNN",
+    "pruned": 108,
+    "pruned_queries": 59,
+    "pruned_path": "MCNN",
+    "beam1": 108,
+    "beam1_queries": 18,
+    "beam1_path": "MCNN",
+    "beam4": 108,
+    "beam4_queries": 60,
+    "beam4_path": "MCNN"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        40,
+        17,
+        48
+      ],
+      "B": [
+        23,
+        45,
+        48
+      ],
+      "C": [
+        42,
+        34,
+        2
+      ],
+      "D": [
+        30,
+        50,
+        16
+      ]
+    },
+    "feasible": 81,
+    "oracle": 101,
+    "exact": 101,
+    "exact_queries": 120,
+    "exact_path": "CCNN",
+    "mapping": 101,
+    "mapping_queries": 38,
+    "mapping_path": "CCNN",
+    "pruned": 101,
+    "pruned_queries": 69,
+    "pruned_path": "CCNN",
+    "beam1": 108,
+    "beam1_queries": 18,
+    "beam1_path": "MCNN",
+    "beam4": 101,
+    "beam4_queries": 60,
+    "beam4_path": "CCNN"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        37,
+        6,
+        32
+      ],
+      "B": [
+        49,
+        17,
+        3
+      ],
+      "C": [
+        1,
+        10,
+        43
+      ],
+      "D": [
+        38,
+        31,
+        49
+      ]
+    },
+    "feasible": 66,
+    "oracle": 74,
+    "exact": 74,
+    "exact_queries": 108,
+    "exact_path": "MMMM",
+    "mapping": 74,
+    "mapping_queries": 31,
+    "mapping_path": "MMMM",
+    "pruned": 74,
+    "pruned_queries": 58,
+    "pruned_path": "MMMM",
+    "beam1": 74,
+    "beam1_queries": 18,
+    "beam1_path": "MMMM",
+    "beam4": 74,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        37,
+        6,
+        32
+      ],
+      "B": [
+        49,
+        17,
+        3
+      ],
+      "C": [
+        1,
+        10,
+        43
+      ],
+      "D": [
+        38,
+        31,
+        49
+      ]
+    },
+    "feasible": 81,
+    "oracle": 74,
+    "exact": 74,
+    "exact_queries": 120,
+    "exact_path": "MMMM",
+    "mapping": 74,
+    "mapping_queries": 30,
+    "mapping_path": "MMMM",
+    "pruned": 74,
+    "pruned_queries": 66,
+    "pruned_path": "MMMM",
+    "beam1": 74,
+    "beam1_queries": 18,
+    "beam1_path": "MMMM",
+    "beam4": 74,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        21,
+        10,
+        26
+      ],
+      "B": [
+        42,
+        4,
+        5
+      ],
+      "C": [
+        35,
+        7,
+        24
+      ],
+      "D": [
+        38,
+        4,
+        33
+      ]
+    },
+    "feasible": 66,
+    "oracle": 35,
+    "exact": 35,
+    "exact_queries": 108,
+    "exact_path": "MMMM",
+    "mapping": 35,
+    "mapping_queries": 21,
+    "mapping_path": "MMMM",
+    "pruned": 35,
+    "pruned_queries": 35,
+    "pruned_path": "MMMM",
+    "beam1": 35,
+    "beam1_queries": 18,
+    "beam1_path": "MMMM",
+    "beam4": 35,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        21,
+        10,
+        26
+      ],
+      "B": [
+        42,
+        4,
+        5
+      ],
+      "C": [
+        35,
+        7,
+        24
+      ],
+      "D": [
+        38,
+        4,
+        33
+      ]
+    },
+    "feasible": 81,
+    "oracle": 35,
+    "exact": 35,
+    "exact_queries": 120,
+    "exact_path": "MMMM",
+    "mapping": 35,
+    "mapping_queries": 17,
+    "mapping_path": "MMMM",
+    "pruned": 35,
+    "pruned_queries": 41,
+    "pruned_path": "MMMM",
+    "beam1": 35,
+    "beam1_queries": 18,
+    "beam1_path": "MMMM",
+    "beam4": 35,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        15,
+        24,
+        25
+      ],
+      "B": [
+        9,
+        13,
+        46
+      ],
+      "C": [
+        3,
+        6,
+        9
+      ],
+      "D": [
+        16,
+        33,
+        14
+      ]
+    },
+    "feasible": 66,
+    "oracle": 70,
+    "exact": 70,
+    "exact_queries": 108,
+    "exact_path": "CMMC",
+    "mapping": 70,
+    "mapping_queries": 33,
+    "mapping_path": "CMMC",
+    "pruned": 70,
+    "pruned_queries": 45,
+    "pruned_path": "CMMC",
+    "beam1": 70,
+    "beam1_queries": 18,
+    "beam1_path": "CMMC",
+    "beam4": 70,
+    "beam4_queries": 60,
+    "beam4_path": "CMMC"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        15,
+        24,
+        25
+      ],
+      "B": [
+        9,
+        13,
+        46
+      ],
+      "C": [
+        3,
+        6,
+        9
+      ],
+      "D": [
+        16,
+        33,
+        14
+      ]
+    },
+    "feasible": 81,
+    "oracle": 43,
+    "exact": 43,
+    "exact_queries": 120,
+    "exact_path": "CCCC",
+    "mapping": 43,
+    "mapping_queries": 18,
+    "mapping_path": "CCCC",
+    "pruned": 43,
+    "pruned_queries": 19,
+    "pruned_path": "CCCC",
+    "beam1": 43,
+    "beam1_queries": 18,
+    "beam1_path": "CCCC",
+    "beam4": 43,
+    "beam4_queries": 60,
+    "beam4_path": "CCCC"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        30,
+        40,
+        24
+      ],
+      "B": [
+        18,
+        9,
+        12
+      ],
+      "C": [
+        44,
+        1,
+        22
+      ],
+      "D": [
+        33,
+        30,
+        39
+      ]
+    },
+    "feasible": 66,
+    "oracle": 90,
+    "exact": 90,
+    "exact_queries": 108,
+    "exact_path": "CMMM",
+    "mapping": 90,
+    "mapping_queries": 47,
+    "mapping_path": "MMMM",
+    "pruned": 90,
+    "pruned_queries": 68,
+    "pruned_path": "MMMM",
+    "beam1": 90,
+    "beam1_queries": 18,
+    "beam1_path": "CMMM",
+    "beam4": 90,
+    "beam4_queries": 60,
+    "beam4_path": "CMMM"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        30,
+        40,
+        24
+      ],
+      "B": [
+        18,
+        9,
+        12
+      ],
+      "C": [
+        44,
+        1,
+        22
+      ],
+      "D": [
+        33,
+        30,
+        39
+      ]
+    },
+    "feasible": 81,
+    "oracle": 90,
+    "exact": 90,
+    "exact_queries": 120,
+    "exact_path": "CMMM",
+    "mapping": 90,
+    "mapping_queries": 37,
+    "mapping_path": "MMMM",
+    "pruned": 90,
+    "pruned_queries": 73,
+    "pruned_path": "MMMM",
+    "beam1": 99,
+    "beam1_queries": 18,
+    "beam1_path": "CCMM",
+    "beam4": 90,
+    "beam4_queries": 60,
+    "beam4_path": "CMMM"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        37,
+        3,
+        28
+      ],
+      "B": [
+        31,
+        37,
+        1
+      ],
+      "C": [
+        14,
+        30,
+        32
+      ],
+      "D": [
+        18,
+        42,
+        11
+      ]
+    },
+    "feasible": 66,
+    "oracle": 82,
+    "exact": 82,
+    "exact_queries": 108,
+    "exact_path": "NNNN",
+    "mapping": 82,
+    "mapping_queries": 35,
+    "mapping_path": "NNNN",
+    "pruned": 82,
+    "pruned_queries": 55,
+    "pruned_path": "NNNN",
+    "beam1": 86,
+    "beam1_queries": 18,
+    "beam1_path": "MNCC",
+    "beam4": 82,
+    "beam4_queries": 60,
+    "beam4_path": "NNNN"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        37,
+        3,
+        28
+      ],
+      "B": [
+        31,
+        37,
+        1
+      ],
+      "C": [
+        14,
+        30,
+        32
+      ],
+      "D": [
+        18,
+        42,
+        11
+      ]
+    },
+    "feasible": 81,
+    "oracle": 82,
+    "exact": 82,
+    "exact_queries": 120,
+    "exact_path": "NNNN",
+    "mapping": 82,
+    "mapping_queries": 31,
+    "mapping_path": "NNNN",
+    "pruned": 82,
+    "pruned_queries": 60,
+    "pruned_path": "NNNN",
+    "beam1": 86,
+    "beam1_queries": 18,
+    "beam1_path": "MNCC",
+    "beam4": 82,
+    "beam4_queries": 60,
+    "beam4_path": "NNNN"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        29,
+        36,
+        50
+      ],
+      "B": [
+        30,
+        29,
+        33
+      ],
+      "C": [
+        38,
+        13,
+        12
+      ],
+      "D": [
+        33,
+        31,
+        41
+      ]
+    },
+    "feasible": 66,
+    "oracle": 119,
+    "exact": 119,
+    "exact_queries": 108,
+    "exact_path": "MMMM",
+    "mapping": 119,
+    "mapping_queries": 43,
+    "mapping_path": "MMMM",
+    "pruned": 119,
+    "pruned_queries": 67,
+    "pruned_path": "MMMM",
+    "beam1": 122,
+    "beam1_queries": 18,
+    "beam1_path": "CMMM",
+    "beam4": 119,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        29,
+        36,
+        50
+      ],
+      "B": [
+        30,
+        29,
+        33
+      ],
+      "C": [
+        38,
+        13,
+        12
+      ],
+      "D": [
+        33,
+        31,
+        41
+      ]
+    },
+    "feasible": 81,
+    "oracle": 119,
+    "exact": 119,
+    "exact_queries": 120,
+    "exact_path": "MMMM",
+    "mapping": 119,
+    "mapping_queries": 40,
+    "mapping_path": "MMMM",
+    "pruned": 119,
+    "pruned_queries": 80,
+    "pruned_path": "MMMM",
+    "beam1": 124,
+    "beam1_queries": 18,
+    "beam1_path": "CCNC",
+    "beam4": 119,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        31,
+        18,
+        43
+      ],
+      "B": [
+        34,
+        43,
+        23
+      ],
+      "C": [
+        10,
+        25,
+        1
+      ],
+      "D": [
+        24,
+        31,
+        18
+      ]
+    },
+    "feasible": 66,
+    "oracle": 93,
+    "exact": 93,
+    "exact_queries": 108,
+    "exact_path": "CNNN",
+    "mapping": 93,
+    "mapping_queries": 39,
+    "mapping_path": "CNNN",
+    "pruned": 93,
+    "pruned_queries": 59,
+    "pruned_path": "CNNN",
+    "beam1": 125,
+    "beam1_queries": 18,
+    "beam1_path": "MMCC",
+    "beam4": 93,
+    "beam4_queries": 60,
+    "beam4_path": "CNNN"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        31,
+        18,
+        43
+      ],
+      "B": [
+        34,
+        43,
+        23
+      ],
+      "C": [
+        10,
+        25,
+        1
+      ],
+      "D": [
+        24,
+        31,
+        18
+      ]
+    },
+    "feasible": 81,
+    "oracle": 93,
+    "exact": 93,
+    "exact_queries": 120,
+    "exact_path": "CNNN",
+    "mapping": 93,
+    "mapping_queries": 35,
+    "mapping_path": "CNNN",
+    "pruned": 93,
+    "pruned_queries": 65,
+    "pruned_path": "CNNN",
+    "beam1": 125,
+    "beam1_queries": 18,
+    "beam1_path": "MMCC",
+    "beam4": 93,
+    "beam4_queries": 60,
+    "beam4_path": "CNNN"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        17,
+        19,
+        44
+      ],
+      "B": [
+        44,
+        12,
+        42
+      ],
+      "C": [
+        15,
+        43,
+        10
+      ],
+      "D": [
+        15,
+        42,
+        47
+      ]
+    },
+    "feasible": 66,
+    "oracle": 91,
+    "exact": 91,
+    "exact_queries": 108,
+    "exact_path": "MMCC",
+    "mapping": 91,
+    "mapping_queries": 43,
+    "mapping_path": "MMCC",
+    "pruned": 91,
+    "pruned_queries": 65,
+    "pruned_path": "MMCC",
+    "beam1": 94,
+    "beam1_queries": 18,
+    "beam1_path": "CMNC",
+    "beam4": 91,
+    "beam4_queries": 60,
+    "beam4_path": "MMCC"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        17,
+        19,
+        44
+      ],
+      "B": [
+        44,
+        12,
+        42
+      ],
+      "C": [
+        15,
+        43,
+        10
+      ],
+      "D": [
+        15,
+        42,
+        47
+      ]
+    },
+    "feasible": 81,
+    "oracle": 79,
+    "exact": 79,
+    "exact_queries": 120,
+    "exact_path": "CMCC",
+    "mapping": 79,
+    "mapping_queries": 29,
+    "mapping_path": "CMCC",
+    "pruned": 79,
+    "pruned_queries": 41,
+    "pruned_path": "CMCC",
+    "beam1": 79,
+    "beam1_queries": 18,
+    "beam1_path": "CMCC",
+    "beam4": 79,
+    "beam4_queries": 60,
+    "beam4_path": "CMCC"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        7,
+        40,
+        45
+      ],
+      "B": [
+        49,
+        42,
+        34
+      ],
+      "C": [
+        16,
+        18,
+        48
+      ],
+      "D": [
+        17,
+        19,
+        47
+      ]
+    },
+    "feasible": 66,
+    "oracle": 104,
+    "exact": 104,
+    "exact_queries": 108,
+    "exact_path": "CMMC",
+    "mapping": 104,
+    "mapping_queries": 28,
+    "mapping_path": "CMMC",
+    "pruned": 104,
+    "pruned_queries": 31,
+    "pruned_path": "CMMC",
+    "beam1": 116,
+    "beam1_queries": 18,
+    "beam1_path": "CNMC",
+    "beam4": 104,
+    "beam4_queries": 60,
+    "beam4_path": "CMMC"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        7,
+        40,
+        45
+      ],
+      "B": [
+        49,
+        42,
+        34
+      ],
+      "C": [
+        16,
+        18,
+        48
+      ],
+      "D": [
+        17,
+        19,
+        47
+      ]
+    },
+    "feasible": 81,
+    "oracle": 89,
+    "exact": 89,
+    "exact_queries": 120,
+    "exact_path": "CCCC",
+    "mapping": 89,
+    "mapping_queries": 20,
+    "mapping_path": "CCCC",
+    "pruned": 89,
+    "pruned_queries": 31,
+    "pruned_path": "CCCC",
+    "beam1": 94,
+    "beam1_queries": 18,
+    "beam1_path": "CNCC",
+    "beam4": 89,
+    "beam4_queries": 60,
+    "beam4_path": "CCCC"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        14,
+        1,
+        34
+      ],
+      "B": [
+        48,
+        3,
+        11
+      ],
+      "C": [
+        16,
+        2,
+        4
+      ],
+      "D": [
+        44,
+        10,
+        45
+      ]
+    },
+    "feasible": 66,
+    "oracle": 26,
+    "exact": 26,
+    "exact_queries": 108,
+    "exact_path": "MMMM",
+    "mapping": 26,
+    "mapping_queries": 23,
+    "mapping_path": "MMMM",
+    "pruned": 26,
+    "pruned_queries": 35,
+    "pruned_path": "MMMM",
+    "beam1": 26,
+    "beam1_queries": 18,
+    "beam1_path": "MMMM",
+    "beam4": 26,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        14,
+        1,
+        34
+      ],
+      "B": [
+        48,
+        3,
+        11
+      ],
+      "C": [
+        16,
+        2,
+        4
+      ],
+      "D": [
+        44,
+        10,
+        45
+      ]
+    },
+    "feasible": 81,
+    "oracle": 26,
+    "exact": 26,
+    "exact_queries": 120,
+    "exact_path": "MMMM",
+    "mapping": 26,
+    "mapping_queries": 19,
+    "mapping_path": "MMMM",
+    "pruned": 26,
+    "pruned_queries": 43,
+    "pruned_path": "MMMM",
+    "beam1": 26,
+    "beam1_queries": 18,
+    "beam1_path": "MMMM",
+    "beam4": 26,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        24,
+        31,
+        31
+      ],
+      "B": [
+        19,
+        27,
+        15
+      ],
+      "C": [
+        29,
+        1,
+        27
+      ],
+      "D": [
+        43,
+        46,
+        17
+      ]
+    },
+    "feasible": 66,
+    "oracle": 100,
+    "exact": 100,
+    "exact_queries": 108,
+    "exact_path": "NNNN",
+    "mapping": 100,
+    "mapping_queries": 39,
+    "mapping_path": "NNNN",
+    "pruned": 100,
+    "pruned_queries": 71,
+    "pruned_path": "NNNN",
+    "beam1": 117,
+    "beam1_queries": 18,
+    "beam1_path": "CNMN",
+    "beam4": 103,
+    "beam4_queries": 60,
+    "beam4_path": "CNNN"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        24,
+        31,
+        31
+      ],
+      "B": [
+        19,
+        27,
+        15
+      ],
+      "C": [
+        29,
+        1,
+        27
+      ],
+      "D": [
+        43,
+        46,
+        17
+      ]
+    },
+    "feasible": 81,
+    "oracle": 100,
+    "exact": 100,
+    "exact_queries": 120,
+    "exact_path": "NNNN",
+    "mapping": 100,
+    "mapping_queries": 38,
+    "mapping_path": "NNNN",
+    "pruned": 100,
+    "pruned_queries": 83,
+    "pruned_path": "NNNN",
+    "beam1": 101,
+    "beam1_queries": 18,
+    "beam1_path": "CCMN",
+    "beam4": 101,
+    "beam4_queries": 60,
+    "beam4_path": "CCMN"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        34,
+        27,
+        20
+      ],
+      "B": [
+        24,
+        19,
+        12
+      ],
+      "C": [
+        50,
+        46,
+        46
+      ],
+      "D": [
+        35,
+        43,
+        18
+      ]
+    },
+    "feasible": 66,
+    "oracle": 106,
+    "exact": 106,
+    "exact_queries": 108,
+    "exact_path": "NNNN",
+    "mapping": 106,
+    "mapping_queries": 20,
+    "mapping_path": "NNNN",
+    "pruned": 106,
+    "pruned_queries": 42,
+    "pruned_path": "NNNN",
+    "beam1": 106,
+    "beam1_queries": 18,
+    "beam1_path": "NNNN",
+    "beam4": 106,
+    "beam4_queries": 60,
+    "beam4_path": "NNNN"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        34,
+        27,
+        20
+      ],
+      "B": [
+        24,
+        19,
+        12
+      ],
+      "C": [
+        50,
+        46,
+        46
+      ],
+      "D": [
+        35,
+        43,
+        18
+      ]
+    },
+    "feasible": 81,
+    "oracle": 106,
+    "exact": 106,
+    "exact_queries": 120,
+    "exact_path": "NNNN",
+    "mapping": 106,
+    "mapping_queries": 16,
+    "mapping_path": "NNNN",
+    "pruned": 106,
+    "pruned_queries": 46,
+    "pruned_path": "NNNN",
+    "beam1": 106,
+    "beam1_queries": 18,
+    "beam1_path": "NNNN",
+    "beam4": 106,
+    "beam4_queries": 60,
+    "beam4_path": "NNNN"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        12,
+        8,
+        43
+      ],
+      "B": [
+        29,
+        22,
+        16
+      ],
+      "C": [
+        13,
+        32,
+        41
+      ],
+      "D": [
+        32,
+        12,
+        31
+      ]
+    },
+    "feasible": 66,
+    "oracle": 84,
+    "exact": 84,
+    "exact_queries": 108,
+    "exact_path": "MMMM",
+    "mapping": 84,
+    "mapping_queries": 28,
+    "mapping_path": "MMMM",
+    "pruned": 84,
+    "pruned_queries": 48,
+    "pruned_path": "MMMM",
+    "beam1": 120,
+    "beam1_queries": 18,
+    "beam1_path": "CNNN",
+    "beam4": 84,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        12,
+        8,
+        43
+      ],
+      "B": [
+        29,
+        22,
+        16
+      ],
+      "C": [
+        13,
+        32,
+        41
+      ],
+      "D": [
+        32,
+        12,
+        31
+      ]
+    },
+    "feasible": 81,
+    "oracle": 84,
+    "exact": 84,
+    "exact_queries": 120,
+    "exact_path": "MMMM",
+    "mapping": 84,
+    "mapping_queries": 30,
+    "mapping_path": "MMMM",
+    "pruned": 84,
+    "pruned_queries": 53,
+    "pruned_path": "MMMM",
+    "beam1": 93,
+    "beam1_queries": 18,
+    "beam1_path": "CNCC",
+    "beam4": 84,
+    "beam4_queries": 60,
+    "beam4_path": "MMMM"
+  },
+  {
+    "graph": "skip",
+    "cap": 1,
+    "costs": {
+      "A": [
+        44,
+        3,
+        34
+      ],
+      "B": [
+        8,
+        33,
+        13
+      ],
+      "C": [
+        26,
+        23,
+        34
+      ],
+      "D": [
+        19,
+        38,
+        10
+      ]
+    },
+    "feasible": 66,
+    "oracle": 86,
+    "exact": 86,
+    "exact_queries": 108,
+    "exact_path": "MCCC",
+    "mapping": 86,
+    "mapping_queries": 30,
+    "mapping_path": "MCCC",
+    "pruned": 86,
+    "pruned_queries": 60,
+    "pruned_path": "MCCC",
+    "beam1": 86,
+    "beam1_queries": 18,
+    "beam1_path": "MCCC",
+    "beam4": 86,
+    "beam4_queries": 60,
+    "beam4_path": "MCCC"
+  },
+  {
+    "graph": "skip",
+    "cap": 3,
+    "costs": {
+      "A": [
+        44,
+        3,
+        34
+      ],
+      "B": [
+        8,
+        33,
+        13
+      ],
+      "C": [
+        26,
+        23,
+        34
+      ],
+      "D": [
+        19,
+        38,
+        10
+      ]
+    },
+    "feasible": 81,
+    "oracle": 86,
+    "exact": 86,
+    "exact_queries": 120,
+    "exact_path": "MCCC",
+    "mapping": 86,
+    "mapping_queries": 29,
+    "mapping_path": "MCCC",
+    "pruned": 86,
+    "pruned_queries": 64,
+    "pruned_path": "MCCC",
+    "beam1": 86,
+    "beam1_queries": 18,
+    "beam1_path": "MCCC",
+    "beam4": 86,
+    "beam4_queries": 60,
+    "beam4_path": "MCCC"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        25,
+        49,
+        27
+      ],
+      "B": [
+        3,
+        17,
+        33
+      ],
+      "C": [
+        32,
+        26,
+        20
+      ],
+      "D": [
+        31,
+        23,
+        38
+      ],
+      "E": [
+        14,
+        33,
+        9
+      ]
+    },
+    "feasible": 180,
+    "oracle": 120,
+    "exact": 120,
+    "exact_queries": 132,
+    "exact_path": "NCNCN",
+    "mapping": 120,
+    "mapping_queries": 37,
+    "mapping_path": "NCNCN",
+    "pruned": 120,
+    "pruned_queries": 81,
+    "pruned_path": "NCNCN",
+    "beam1": 134,
+    "beam1_queries": 21,
+    "beam1_path": "CMNMN",
+    "beam4": 120,
+    "beam4_queries": 72,
+    "beam4_path": "NCNCN"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        25,
+        49,
+        27
+      ],
+      "B": [
+        3,
+        17,
+        33
+      ],
+      "C": [
+        32,
+        26,
+        20
+      ],
+      "D": [
+        31,
+        23,
+        38
+      ],
+      "E": [
+        14,
+        33,
+        9
+      ]
+    },
+    "feasible": 243,
+    "oracle": 105,
+    "exact": 105,
+    "exact_queries": 147,
+    "exact_path": "CCCCC",
+    "mapping": 105,
+    "mapping_queries": 27,
+    "mapping_path": "CCCCC",
+    "pruned": 105,
+    "pruned_queries": 78,
+    "pruned_path": "CCCCC",
+    "beam1": 108,
+    "beam1_queries": 21,
+    "beam1_path": "CCNCN",
+    "beam4": 105,
+    "beam4_queries": 72,
+    "beam4_path": "CCCCC"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        9,
+        37,
+        49
+      ],
+      "B": [
+        5,
+        17,
+        8
+      ],
+      "C": [
+        32,
+        49,
+        29
+      ],
+      "D": [
+        31,
+        42,
+        25
+      ],
+      "E": [
+        14,
+        7,
+        32
+      ]
+    },
+    "feasible": 180,
+    "oracle": 108,
+    "exact": 108,
+    "exact_queries": 132,
+    "exact_path": "CNCNC",
+    "mapping": 108,
+    "mapping_queries": 45,
+    "mapping_path": "CNCNC",
+    "pruned": 108,
+    "pruned_queries": 82,
+    "pruned_path": "CNCNC",
+    "beam1": 108,
+    "beam1_queries": 21,
+    "beam1_path": "CNCNC",
+    "beam4": 108,
+    "beam4_queries": 72,
+    "beam4_path": "CNCNC"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        9,
+        37,
+        49
+      ],
+      "B": [
+        5,
+        17,
+        8
+      ],
+      "C": [
+        32,
+        49,
+        29
+      ],
+      "D": [
+        31,
+        42,
+        25
+      ],
+      "E": [
+        14,
+        7,
+        32
+      ]
+    },
+    "feasible": 243,
+    "oracle": 91,
+    "exact": 91,
+    "exact_queries": 147,
+    "exact_path": "CCCCC",
+    "mapping": 91,
+    "mapping_queries": 30,
+    "mapping_path": "CCCCC",
+    "pruned": 91,
+    "pruned_queries": 66,
+    "pruned_path": "CCCCC",
+    "beam1": 91,
+    "beam1_queries": 21,
+    "beam1_path": "CCCCC",
+    "beam4": 91,
+    "beam4_queries": 72,
+    "beam4_path": "CCCCC"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        4,
+        6,
+        6
+      ],
+      "B": [
+        24,
+        11,
+        48
+      ],
+      "C": [
+        43,
+        20,
+        17
+      ],
+      "D": [
+        39,
+        14,
+        39
+      ],
+      "E": [
+        3,
+        38,
+        44
+      ]
+    },
+    "feasible": 180,
+    "oracle": 84,
+    "exact": 84,
+    "exact_queries": 132,
+    "exact_path": "MMMMC",
+    "mapping": 84,
+    "mapping_queries": 42,
+    "mapping_path": "MMMMC",
+    "pruned": 84,
+    "pruned_queries": 63,
+    "pruned_path": "MMMMC",
+    "beam1": 89,
+    "beam1_queries": 21,
+    "beam1_path": "CMNMC",
+    "beam4": 84,
+    "beam4_queries": 72,
+    "beam4_path": "MMMMC"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        4,
+        6,
+        6
+      ],
+      "B": [
+        24,
+        11,
+        48
+      ],
+      "C": [
+        43,
+        20,
+        17
+      ],
+      "D": [
+        39,
+        14,
+        39
+      ],
+      "E": [
+        3,
+        38,
+        44
+      ]
+    },
+    "feasible": 243,
+    "oracle": 84,
+    "exact": 84,
+    "exact_queries": 147,
+    "exact_path": "MMMMC",
+    "mapping": 84,
+    "mapping_queries": 38,
+    "mapping_path": "MMMMC",
+    "pruned": 84,
+    "pruned_queries": 77,
+    "pruned_path": "MMMMC",
+    "beam1": 89,
+    "beam1_queries": 21,
+    "beam1_path": "CMNMC",
+    "beam4": 84,
+    "beam4_queries": 72,
+    "beam4_path": "MMMMC"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        16,
+        38,
+        35
+      ],
+      "B": [
+        9,
+        24,
+        39
+      ],
+      "C": [
+        31,
+        41,
+        38
+      ],
+      "D": [
+        5,
+        39,
+        1
+      ],
+      "E": [
+        31,
+        17,
+        36
+      ]
+    },
+    "feasible": 180,
+    "oracle": 138,
+    "exact": 138,
+    "exact_queries": 132,
+    "exact_path": "CNCNC",
+    "mapping": 138,
+    "mapping_queries": 50,
+    "mapping_path": "CNCNC",
+    "pruned": 138,
+    "pruned_queries": 108,
+    "pruned_path": "CNCNC",
+    "beam1": 143,
+    "beam1_queries": 21,
+    "beam1_path": "CMCNC",
+    "beam4": 138,
+    "beam4_queries": 72,
+    "beam4_path": "CNCNC"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        16,
+        38,
+        35
+      ],
+      "B": [
+        9,
+        24,
+        39
+      ],
+      "C": [
+        31,
+        41,
+        38
+      ],
+      "D": [
+        5,
+        39,
+        1
+      ],
+      "E": [
+        31,
+        17,
+        36
+      ]
+    },
+    "feasible": 243,
+    "oracle": 92,
+    "exact": 92,
+    "exact_queries": 147,
+    "exact_path": "CCCCC",
+    "mapping": 92,
+    "mapping_queries": 34,
+    "mapping_path": "CCCCC",
+    "pruned": 92,
+    "pruned_queries": 69,
+    "pruned_path": "CCCCC",
+    "beam1": 92,
+    "beam1_queries": 21,
+    "beam1_path": "CCCCC",
+    "beam4": 92,
+    "beam4_queries": 72,
+    "beam4_path": "CCCCC"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        16,
+        20,
+        7
+      ],
+      "B": [
+        47,
+        26,
+        31
+      ],
+      "C": [
+        10,
+        6,
+        5
+      ],
+      "D": [
+        2,
+        26,
+        36
+      ],
+      "E": [
+        19,
+        49,
+        4
+      ]
+    },
+    "feasible": 180,
+    "oracle": 79,
+    "exact": 79,
+    "exact_queries": 132,
+    "exact_path": "NNNCN",
+    "mapping": 79,
+    "mapping_queries": 38,
+    "mapping_path": "NNNCN",
+    "pruned": 79,
+    "pruned_queries": 75,
+    "pruned_path": "NNNCN",
+    "beam1": 117,
+    "beam1_queries": 21,
+    "beam1_path": "CMCMC",
+    "beam4": 79,
+    "beam4_queries": 72,
+    "beam4_path": "NNNCN"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        16,
+        20,
+        7
+      ],
+      "B": [
+        47,
+        26,
+        31
+      ],
+      "C": [
+        10,
+        6,
+        5
+      ],
+      "D": [
+        2,
+        26,
+        36
+      ],
+      "E": [
+        19,
+        49,
+        4
+      ]
+    },
+    "feasible": 243,
+    "oracle": 79,
+    "exact": 79,
+    "exact_queries": 147,
+    "exact_path": "NNNCN",
+    "mapping": 79,
+    "mapping_queries": 36,
+    "mapping_path": "NNNCN",
+    "pruned": 79,
+    "pruned_queries": 83,
+    "pruned_path": "NNNCN",
+    "beam1": 93,
+    "beam1_queries": 21,
+    "beam1_path": "CMCCC",
+    "beam4": 79,
+    "beam4_queries": 72,
+    "beam4_path": "NNNCN"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        40,
+        17,
+        48
+      ],
+      "B": [
+        23,
+        45,
+        48
+      ],
+      "C": [
+        42,
+        34,
+        2
+      ],
+      "D": [
+        30,
+        50,
+        16
+      ],
+      "E": [
+        42,
+        4,
+        11
+      ]
+    },
+    "feasible": 180,
+    "oracle": 119,
+    "exact": 119,
+    "exact_queries": 132,
+    "exact_path": "MCNNN",
+    "mapping": 119,
+    "mapping_queries": 39,
+    "mapping_path": "MCNNN",
+    "pruned": 119,
+    "pruned_queries": 65,
+    "pruned_path": "MCNNN",
+    "beam1": 119,
+    "beam1_queries": 21,
+    "beam1_path": "MCNNN",
+    "beam4": 119,
+    "beam4_queries": 72,
+    "beam4_path": "MCNNN"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        40,
+        17,
+        48
+      ],
+      "B": [
+        23,
+        45,
+        48
+      ],
+      "C": [
+        42,
+        34,
+        2
+      ],
+      "D": [
+        30,
+        50,
+        16
+      ],
+      "E": [
+        42,
+        4,
+        11
+      ]
+    },
+    "feasible": 243,
+    "oracle": 112,
+    "exact": 112,
+    "exact_queries": 147,
+    "exact_path": "CCNNN",
+    "mapping": 112,
+    "mapping_queries": 34,
+    "mapping_path": "CCNNN",
+    "pruned": 112,
+    "pruned_queries": 72,
+    "pruned_path": "CCNNN",
+    "beam1": 119,
+    "beam1_queries": 21,
+    "beam1_path": "MCNNN",
+    "beam4": 112,
+    "beam4_queries": 72,
+    "beam4_path": "CCNNN"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        37,
+        6,
+        32
+      ],
+      "B": [
+        49,
+        17,
+        3
+      ],
+      "C": [
+        1,
+        10,
+        43
+      ],
+      "D": [
+        38,
+        31,
+        49
+      ],
+      "E": [
+        48,
+        24,
+        21
+      ]
+    },
+    "feasible": 180,
+    "oracle": 98,
+    "exact": 98,
+    "exact_queries": 132,
+    "exact_path": "MMMMM",
+    "mapping": 98,
+    "mapping_queries": 36,
+    "mapping_path": "MMMMM",
+    "pruned": 98,
+    "pruned_queries": 75,
+    "pruned_path": "MMMMM",
+    "beam1": 98,
+    "beam1_queries": 21,
+    "beam1_path": "MMMMM",
+    "beam4": 98,
+    "beam4_queries": 72,
+    "beam4_path": "MMMMM"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        37,
+        6,
+        32
+      ],
+      "B": [
+        49,
+        17,
+        3
+      ],
+      "C": [
+        1,
+        10,
+        43
+      ],
+      "D": [
+        38,
+        31,
+        49
+      ],
+      "E": [
+        48,
+        24,
+        21
+      ]
+    },
+    "feasible": 243,
+    "oracle": 98,
+    "exact": 98,
+    "exact_queries": 147,
+    "exact_path": "MMMMM",
+    "mapping": 98,
+    "mapping_queries": 30,
+    "mapping_path": "MMMMM",
+    "pruned": 98,
+    "pruned_queries": 82,
+    "pruned_path": "MMMMM",
+    "beam1": 98,
+    "beam1_queries": 21,
+    "beam1_path": "MMMMM",
+    "beam4": 98,
+    "beam4_queries": 72,
+    "beam4_path": "MMMMM"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        21,
+        10,
+        26
+      ],
+      "B": [
+        42,
+        4,
+        5
+      ],
+      "C": [
+        35,
+        7,
+        24
+      ],
+      "D": [
+        38,
+        4,
+        33
+      ],
+      "E": [
+        14,
+        3,
+        6
+      ]
+    },
+    "feasible": 180,
+    "oracle": 38,
+    "exact": 38,
+    "exact_queries": 132,
+    "exact_path": "MMMMM",
+    "mapping": 38,
+    "mapping_queries": 34,
+    "mapping_path": "MMMMM",
+    "pruned": 38,
+    "pruned_queries": 57,
+    "pruned_path": "MMMMM",
+    "beam1": 38,
+    "beam1_queries": 21,
+    "beam1_path": "MMMMM",
+    "beam4": 38,
+    "beam4_queries": 72,
+    "beam4_path": "MMMMM"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        21,
+        10,
+        26
+      ],
+      "B": [
+        42,
+        4,
+        5
+      ],
+      "C": [
+        35,
+        7,
+        24
+      ],
+      "D": [
+        38,
+        4,
+        33
+      ],
+      "E": [
+        14,
+        3,
+        6
+      ]
+    },
+    "feasible": 243,
+    "oracle": 38,
+    "exact": 38,
+    "exact_queries": 147,
+    "exact_path": "MMMMM",
+    "mapping": 38,
+    "mapping_queries": 36,
+    "mapping_path": "MMMMM",
+    "pruned": 38,
+    "pruned_queries": 68,
+    "pruned_path": "MMMMM",
+    "beam1": 38,
+    "beam1_queries": 21,
+    "beam1_path": "MMMMM",
+    "beam4": 38,
+    "beam4_queries": 72,
+    "beam4_path": "MMMMM"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        15,
+        24,
+        25
+      ],
+      "B": [
+        9,
+        13,
+        46
+      ],
+      "C": [
+        3,
+        6,
+        9
+      ],
+      "D": [
+        16,
+        33,
+        14
+      ],
+      "E": [
+        26,
+        42,
+        2
+      ]
+    },
+    "feasible": 180,
+    "oracle": 87,
+    "exact": 87,
+    "exact_queries": 132,
+    "exact_path": "CMCNN",
+    "mapping": 91,
+    "mapping_queries": 51,
+    "mapping_path": "NCNCN",
+    "pruned": 87,
+    "pruned_queries": 75,
+    "pruned_path": "CMCNN",
+    "beam1": 106,
+    "beam1_queries": 21,
+    "beam1_path": "CMCMN",
+    "beam4": 87,
+    "beam4_queries": 72,
+    "beam4_path": "CMCNN"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        15,
+        24,
+        25
+      ],
+      "B": [
+        9,
+        13,
+        46
+      ],
+      "C": [
+        3,
+        6,
+        9
+      ],
+      "D": [
+        16,
+        33,
+        14
+      ],
+      "E": [
+        26,
+        42,
+        2
+      ]
+    },
+    "feasible": 243,
+    "oracle": 63,
+    "exact": 63,
+    "exact_queries": 147,
+    "exact_path": "CCCNN",
+    "mapping": 65,
+    "mapping_queries": 29,
+    "mapping_path": "CCCCN",
+    "pruned": 63,
+    "pruned_queries": 59,
+    "pruned_path": "CCCNN",
+    "beam1": 65,
+    "beam1_queries": 21,
+    "beam1_path": "CCCCN",
+    "beam4": 63,
+    "beam4_queries": 72,
+    "beam4_path": "CCCNN"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        30,
+        40,
+        24
+      ],
+      "B": [
+        18,
+        9,
+        12
+      ],
+      "C": [
+        44,
+        1,
+        22
+      ],
+      "D": [
+        33,
+        30,
+        39
+      ],
+      "E": [
+        6,
+        22,
+        36
+      ]
+    },
+    "feasible": 180,
+    "oracle": 112,
+    "exact": 112,
+    "exact_queries": 132,
+    "exact_path": "CMMMM",
+    "mapping": 112,
+    "mapping_queries": 38,
+    "mapping_path": "MMMMM",
+    "pruned": 112,
+    "pruned_queries": 73,
+    "pruned_path": "MMMMM",
+    "beam1": 112,
+    "beam1_queries": 21,
+    "beam1_path": "CMMMM",
+    "beam4": 112,
+    "beam4_queries": 72,
+    "beam4_path": "CMMMM"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        30,
+        40,
+        24
+      ],
+      "B": [
+        18,
+        9,
+        12
+      ],
+      "C": [
+        44,
+        1,
+        22
+      ],
+      "D": [
+        33,
+        30,
+        39
+      ],
+      "E": [
+        6,
+        22,
+        36
+      ]
+    },
+    "feasible": 243,
+    "oracle": 108,
+    "exact": 108,
+    "exact_queries": 147,
+    "exact_path": "CCMCC",
+    "mapping": 108,
+    "mapping_queries": 27,
+    "mapping_path": "CCMCC",
+    "pruned": 108,
+    "pruned_queries": 81,
+    "pruned_path": "CCMCC",
+    "beam1": 108,
+    "beam1_queries": 21,
+    "beam1_path": "CCMCC",
+    "beam4": 108,
+    "beam4_queries": 72,
+    "beam4_path": "CCMCC"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        37,
+        3,
+        28
+      ],
+      "B": [
+        31,
+        37,
+        1
+      ],
+      "C": [
+        14,
+        30,
+        32
+      ],
+      "D": [
+        18,
+        42,
+        11
+      ],
+      "E": [
+        3,
+        34,
+        32
+      ]
+    },
+    "feasible": 180,
+    "oracle": 82,
+    "exact": 82,
+    "exact_queries": 132,
+    "exact_path": "MNCNC",
+    "mapping": 82,
+    "mapping_queries": 44,
+    "mapping_path": "MNCNC",
+    "pruned": 82,
+    "pruned_queries": 74,
+    "pruned_path": "MNCNC",
+    "beam1": 82,
+    "beam1_queries": 21,
+    "beam1_path": "MNCNC",
+    "beam4": 82,
+    "beam4_queries": 72,
+    "beam4_path": "MNCNC"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        37,
+        3,
+        28
+      ],
+      "B": [
+        31,
+        37,
+        1
+      ],
+      "C": [
+        14,
+        30,
+        32
+      ],
+      "D": [
+        18,
+        42,
+        11
+      ],
+      "E": [
+        3,
+        34,
+        32
+      ]
+    },
+    "feasible": 243,
+    "oracle": 82,
+    "exact": 82,
+    "exact_queries": 147,
+    "exact_path": "MNCNC",
+    "mapping": 82,
+    "mapping_queries": 35,
+    "mapping_path": "MNCNC",
+    "pruned": 82,
+    "pruned_queries": 66,
+    "pruned_path": "MNCNC",
+    "beam1": 82,
+    "beam1_queries": 21,
+    "beam1_path": "MNCNC",
+    "beam4": 82,
+    "beam4_queries": 72,
+    "beam4_path": "MNCNC"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        29,
+        36,
+        50
+      ],
+      "B": [
+        30,
+        29,
+        33
+      ],
+      "C": [
+        38,
+        13,
+        12
+      ],
+      "D": [
+        33,
+        31,
+        41
+      ],
+      "E": [
+        40,
+        12,
+        7
+      ]
+    },
+    "feasible": 180,
+    "oracle": 131,
+    "exact": 131,
+    "exact_queries": 132,
+    "exact_path": "MMMMM",
+    "mapping": 131,
+    "mapping_queries": 34,
+    "mapping_path": "MMMMM",
+    "pruned": 131,
+    "pruned_queries": 67,
+    "pruned_path": "MMMMM",
+    "beam1": 148,
+    "beam1_queries": 21,
+    "beam1_path": "CMNMN",
+    "beam4": 131,
+    "beam4_queries": 72,
+    "beam4_path": "MMMMM"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        29,
+        36,
+        50
+      ],
+      "B": [
+        30,
+        29,
+        33
+      ],
+      "C": [
+        38,
+        13,
+        12
+      ],
+      "D": [
+        33,
+        31,
+        41
+      ],
+      "E": [
+        40,
+        12,
+        7
+      ]
+    },
+    "feasible": 243,
+    "oracle": 131,
+    "exact": 131,
+    "exact_queries": 147,
+    "exact_path": "MMMMM",
+    "mapping": 131,
+    "mapping_queries": 27,
+    "mapping_path": "MMMMM",
+    "pruned": 131,
+    "pruned_queries": 81,
+    "pruned_path": "MMMMM",
+    "beam1": 131,
+    "beam1_queries": 21,
+    "beam1_path": "CCNCN",
+    "beam4": 131,
+    "beam4_queries": 72,
+    "beam4_path": "MMMMM"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        31,
+        18,
+        43
+      ],
+      "B": [
+        34,
+        43,
+        23
+      ],
+      "C": [
+        10,
+        25,
+        1
+      ],
+      "D": [
+        24,
+        31,
+        18
+      ],
+      "E": [
+        42,
+        30,
+        45
+      ]
+    },
+    "feasible": 180,
+    "oracle": 138,
+    "exact": 138,
+    "exact_queries": 132,
+    "exact_path": "CNNNN",
+    "mapping": 140,
+    "mapping_queries": 53,
+    "mapping_path": "NNNNN",
+    "pruned": 138,
+    "pruned_queries": 105,
+    "pruned_path": "CNNNN",
+    "beam1": 162,
+    "beam1_queries": 21,
+    "beam1_path": "MMCMM",
+    "beam4": 138,
+    "beam4_queries": 72,
+    "beam4_path": "CNNNN"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        31,
+        18,
+        43
+      ],
+      "B": [
+        34,
+        43,
+        23
+      ],
+      "C": [
+        10,
+        25,
+        1
+      ],
+      "D": [
+        24,
+        31,
+        18
+      ],
+      "E": [
+        42,
+        30,
+        45
+      ]
+    },
+    "feasible": 243,
+    "oracle": 138,
+    "exact": 138,
+    "exact_queries": 147,
+    "exact_path": "CNNNN",
+    "mapping": 140,
+    "mapping_queries": 50,
+    "mapping_path": "NNNNN",
+    "pruned": 138,
+    "pruned_queries": 128,
+    "pruned_path": "CNNNN",
+    "beam1": 162,
+    "beam1_queries": 21,
+    "beam1_path": "MMCMM",
+    "beam4": 138,
+    "beam4_queries": 72,
+    "beam4_path": "CNNNN"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        17,
+        19,
+        44
+      ],
+      "B": [
+        44,
+        12,
+        42
+      ],
+      "C": [
+        15,
+        43,
+        10
+      ],
+      "D": [
+        15,
+        42,
+        47
+      ],
+      "E": [
+        12,
+        9,
+        5
+      ]
+    },
+    "feasible": 180,
+    "oracle": 99,
+    "exact": 99,
+    "exact_queries": 132,
+    "exact_path": "CMNCN",
+    "mapping": 111,
+    "mapping_queries": 44,
+    "mapping_path": "MMNCN",
+    "pruned": 99,
+    "pruned_queries": 68,
+    "pruned_path": "CMNCN",
+    "beam1": 115,
+    "beam1_queries": 21,
+    "beam1_path": "CMCMM",
+    "beam4": 99,
+    "beam4_queries": 72,
+    "beam4_path": "CMNCN"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        17,
+        19,
+        44
+      ],
+      "B": [
+        44,
+        12,
+        42
+      ],
+      "C": [
+        15,
+        43,
+        10
+      ],
+      "D": [
+        15,
+        42,
+        47
+      ],
+      "E": [
+        12,
+        9,
+        5
+      ]
+    },
+    "feasible": 243,
+    "oracle": 91,
+    "exact": 91,
+    "exact_queries": 147,
+    "exact_path": "CMCCC",
+    "mapping": 91,
+    "mapping_queries": 29,
+    "mapping_path": "CMCCC",
+    "pruned": 91,
+    "pruned_queries": 56,
+    "pruned_path": "CMCCC",
+    "beam1": 91,
+    "beam1_queries": 21,
+    "beam1_path": "CMCCC",
+    "beam4": 91,
+    "beam4_queries": 72,
+    "beam4_path": "CMCCC"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        7,
+        40,
+        45
+      ],
+      "B": [
+        49,
+        42,
+        34
+      ],
+      "C": [
+        16,
+        18,
+        48
+      ],
+      "D": [
+        17,
+        19,
+        47
+      ],
+      "E": [
+        5,
+        43,
+        29
+      ]
+    },
+    "feasible": 180,
+    "oracle": 109,
+    "exact": 109,
+    "exact_queries": 132,
+    "exact_path": "CMCMC",
+    "mapping": 109,
+    "mapping_queries": 44,
+    "mapping_path": "CMCMC",
+    "pruned": 109,
+    "pruned_queries": 44,
+    "pruned_path": "CMCMC",
+    "beam1": 121,
+    "beam1_queries": 21,
+    "beam1_path": "CNCMC",
+    "beam4": 109,
+    "beam4_queries": 72,
+    "beam4_path": "CMCMC"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        7,
+        40,
+        45
+      ],
+      "B": [
+        49,
+        42,
+        34
+      ],
+      "C": [
+        16,
+        18,
+        48
+      ],
+      "D": [
+        17,
+        19,
+        47
+      ],
+      "E": [
+        5,
+        43,
+        29
+      ]
+    },
+    "feasible": 243,
+    "oracle": 94,
+    "exact": 94,
+    "exact_queries": 147,
+    "exact_path": "CCCCC",
+    "mapping": 94,
+    "mapping_queries": 25,
+    "mapping_path": "CCCCC",
+    "pruned": 94,
+    "pruned_queries": 39,
+    "pruned_path": "CCCCC",
+    "beam1": 99,
+    "beam1_queries": 21,
+    "beam1_path": "CNCCC",
+    "beam4": 94,
+    "beam4_queries": 72,
+    "beam4_path": "CCCCC"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        14,
+        1,
+        34
+      ],
+      "B": [
+        48,
+        3,
+        11
+      ],
+      "C": [
+        16,
+        2,
+        4
+      ],
+      "D": [
+        44,
+        10,
+        45
+      ],
+      "E": [
+        24,
+        16,
+        8
+      ]
+    },
+    "feasible": 180,
+    "oracle": 42,
+    "exact": 42,
+    "exact_queries": 132,
+    "exact_path": "MMMMM",
+    "mapping": 42,
+    "mapping_queries": 36,
+    "mapping_path": "MMMMM",
+    "pruned": 42,
+    "pruned_queries": 56,
+    "pruned_path": "MMMMM",
+    "beam1": 42,
+    "beam1_queries": 21,
+    "beam1_path": "MMMMM",
+    "beam4": 42,
+    "beam4_queries": 72,
+    "beam4_path": "MMMMM"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        14,
+        1,
+        34
+      ],
+      "B": [
+        48,
+        3,
+        11
+      ],
+      "C": [
+        16,
+        2,
+        4
+      ],
+      "D": [
+        44,
+        10,
+        45
+      ],
+      "E": [
+        24,
+        16,
+        8
+      ]
+    },
+    "feasible": 243,
+    "oracle": 42,
+    "exact": 42,
+    "exact_queries": 147,
+    "exact_path": "MMMMM",
+    "mapping": 42,
+    "mapping_queries": 38,
+    "mapping_path": "MMMMM",
+    "pruned": 42,
+    "pruned_queries": 70,
+    "pruned_path": "MMMMM",
+    "beam1": 42,
+    "beam1_queries": 21,
+    "beam1_path": "MMMMM",
+    "beam4": 42,
+    "beam4_queries": 72,
+    "beam4_path": "MMMMM"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        24,
+        31,
+        31
+      ],
+      "B": [
+        19,
+        27,
+        15
+      ],
+      "C": [
+        29,
+        1,
+        27
+      ],
+      "D": [
+        43,
+        46,
+        17
+      ],
+      "E": [
+        16,
+        41,
+        15
+      ]
+    },
+    "feasible": 180,
+    "oracle": 112,
+    "exact": 112,
+    "exact_queries": 132,
+    "exact_path": "CNMNN",
+    "mapping": 112,
+    "mapping_queries": 46,
+    "mapping_path": "CNMNN",
+    "pruned": 112,
+    "pruned_queries": 80,
+    "pruned_path": "CNMNN",
+    "beam1": 112,
+    "beam1_queries": 21,
+    "beam1_path": "CNMNN",
+    "beam4": 112,
+    "beam4_queries": 72,
+    "beam4_path": "CNMNN"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        24,
+        31,
+        31
+      ],
+      "B": [
+        19,
+        27,
+        15
+      ],
+      "C": [
+        29,
+        1,
+        27
+      ],
+      "D": [
+        43,
+        46,
+        17
+      ],
+      "E": [
+        16,
+        41,
+        15
+      ]
+    },
+    "feasible": 243,
+    "oracle": 112,
+    "exact": 112,
+    "exact_queries": 147,
+    "exact_path": "CNMNN",
+    "mapping": 115,
+    "mapping_queries": 35,
+    "mapping_path": "NNNNN",
+    "pruned": 112,
+    "pruned_queries": 90,
+    "pruned_path": "CNMNN",
+    "beam1": 116,
+    "beam1_queries": 21,
+    "beam1_path": "CCMNN",
+    "beam4": 112,
+    "beam4_queries": 72,
+    "beam4_path": "CNMNN"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        34,
+        27,
+        20
+      ],
+      "B": [
+        24,
+        19,
+        12
+      ],
+      "C": [
+        50,
+        46,
+        46
+      ],
+      "D": [
+        35,
+        43,
+        18
+      ],
+      "E": [
+        8,
+        2,
+        16
+      ]
+    },
+    "feasible": 180,
+    "oracle": 122,
+    "exact": 122,
+    "exact_queries": 132,
+    "exact_path": "NNNNN",
+    "mapping": 122,
+    "mapping_queries": 30,
+    "mapping_path": "NNNNN",
+    "pruned": 122,
+    "pruned_queries": 65,
+    "pruned_path": "NNNNN",
+    "beam1": 122,
+    "beam1_queries": 21,
+    "beam1_path": "NNNNN",
+    "beam4": 122,
+    "beam4_queries": 72,
+    "beam4_path": "NNNNN"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        34,
+        27,
+        20
+      ],
+      "B": [
+        24,
+        19,
+        12
+      ],
+      "C": [
+        50,
+        46,
+        46
+      ],
+      "D": [
+        35,
+        43,
+        18
+      ],
+      "E": [
+        8,
+        2,
+        16
+      ]
+    },
+    "feasible": 243,
+    "oracle": 122,
+    "exact": 122,
+    "exact_queries": 147,
+    "exact_path": "NNNNN",
+    "mapping": 122,
+    "mapping_queries": 22,
+    "mapping_path": "NNNNN",
+    "pruned": 122,
+    "pruned_queries": 72,
+    "pruned_path": "NNNNN",
+    "beam1": 122,
+    "beam1_queries": 21,
+    "beam1_path": "NNNNN",
+    "beam4": 122,
+    "beam4_queries": 72,
+    "beam4_path": "NNNNN"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        12,
+        8,
+        43
+      ],
+      "B": [
+        29,
+        22,
+        16
+      ],
+      "C": [
+        13,
+        32,
+        41
+      ],
+      "D": [
+        32,
+        12,
+        31
+      ],
+      "E": [
+        19,
+        30,
+        17
+      ]
+    },
+    "feasible": 180,
+    "oracle": 98,
+    "exact": 98,
+    "exact_queries": 132,
+    "exact_path": "CMCMC",
+    "mapping": 98,
+    "mapping_queries": 44,
+    "mapping_path": "CMCMC",
+    "pruned": 98,
+    "pruned_queries": 60,
+    "pruned_path": "CMCMC",
+    "beam1": 109,
+    "beam1_queries": 21,
+    "beam1_path": "CNCNN",
+    "beam4": 98,
+    "beam4_queries": 72,
+    "beam4_path": "CMCMC"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        12,
+        8,
+        43
+      ],
+      "B": [
+        29,
+        22,
+        16
+      ],
+      "C": [
+        13,
+        32,
+        41
+      ],
+      "D": [
+        32,
+        12,
+        31
+      ],
+      "E": [
+        19,
+        30,
+        17
+      ]
+    },
+    "feasible": 243,
+    "oracle": 98,
+    "exact": 98,
+    "exact_queries": 147,
+    "exact_path": "CMCMC",
+    "mapping": 104,
+    "mapping_queries": 39,
+    "mapping_path": "MMCMC",
+    "pruned": 98,
+    "pruned_queries": 84,
+    "pruned_path": "CMCMC",
+    "beam1": 109,
+    "beam1_queries": 21,
+    "beam1_path": "CNCNN",
+    "beam4": 98,
+    "beam4_queries": 72,
+    "beam4_path": "CMCMC"
+  },
+  {
+    "graph": "fork",
+    "cap": 1,
+    "costs": {
+      "A": [
+        44,
+        3,
+        34
+      ],
+      "B": [
+        8,
+        33,
+        13
+      ],
+      "C": [
+        26,
+        23,
+        34
+      ],
+      "D": [
+        19,
+        38,
+        10
+      ],
+      "E": [
+        39,
+        17,
+        7
+      ]
+    },
+    "feasible": 180,
+    "oracle": 100,
+    "exact": 100,
+    "exact_queries": 132,
+    "exact_path": "MCMCM",
+    "mapping": 100,
+    "mapping_queries": 41,
+    "mapping_path": "MCMCM",
+    "pruned": 100,
+    "pruned_queries": 80,
+    "pruned_path": "MCMCM",
+    "beam1": 100,
+    "beam1_queries": 21,
+    "beam1_path": "MCMCM",
+    "beam4": 100,
+    "beam4_queries": 72,
+    "beam4_path": "MCMCM"
+  },
+  {
+    "graph": "fork",
+    "cap": 3,
+    "costs": {
+      "A": [
+        44,
+        3,
+        34
+      ],
+      "B": [
+        8,
+        33,
+        13
+      ],
+      "C": [
+        26,
+        23,
+        34
+      ],
+      "D": [
+        19,
+        38,
+        10
+      ],
+      "E": [
+        39,
+        17,
+        7
+      ]
+    },
+    "feasible": 243,
+    "oracle": 100,
+    "exact": 100,
+    "exact_queries": 147,
+    "exact_path": "MCMCM",
+    "mapping": 100,
+    "mapping_queries": 37,
+    "mapping_path": "MCMCM",
+    "pruned": 100,
+    "pruned_queries": 98,
+    "pruned_path": "MCMCM",
+    "beam1": 100,
+    "beam1_queries": 21,
+    "beam1_path": "MCMCM",
+    "beam4": 100,
+    "beam4_queries": 72,
+    "beam4_path": "MCMCM"
+  }
+]

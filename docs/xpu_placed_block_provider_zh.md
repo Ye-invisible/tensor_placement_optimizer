@@ -58,7 +58,7 @@ all-core RSRAM，row/col 共同线性切分 tensor axis 0
 flattened core=16 -> tensor axis 0
 ```
 
-当前明确拒绝：
+当前尚未形成完整端到端验证的状态包括：
 
 ```text
 仅 row 或仅 col 分片
@@ -66,10 +66,10 @@ row/col 分别切不同 tensor axes
 非 axis-0 分片
 partial value
 ASRAM/WSRAM
-任意 input placement conversion
 ```
 
-拒绝的候选返回 `feasible=False`，不会伪造 XPU cost。
+不支持的候选返回 `feasible=False`，不会伪造 XPU cost。XPU 可处理部分输入
+delivery/conversion，并通过 `estimate_transition` 提供必要转换成本下界。
 
 ## 当前执行方式
 
@@ -77,9 +77,9 @@ ASRAM/WSRAM
 
 1. 编码 XPU source inventory；
 2. 由 XPU 在 kernel 内选择 direct、staging 或 streamed delivery；
-3. 枚举 physical domain 中当前可由 XPU 表达的输出 placement；
-4. 对每个输出调用现有 XPU mapping 和 scheduler；
-5. 验证 XPU 实际 terminal placement；
+3. 以 `requested_outputs=None` 查询 XPU 自然形成的完整输出 frontier；
+4. 过滤不属于当前 optimizer domain 或违反显式最终约束的自然结果；
+5. 以 XPU 实际 terminal placement/custody 作为下一 DP state；
 6. 相同输出物理状态只保留最低 latency；
 7. 将 XPU producer pipeline 作为 opaque artifact 交给下一 kernel。
 
@@ -87,6 +87,6 @@ DP 不再枚举一个必须在 kernel 前完整 materialize 的目标输入 plac
 DRAM staging、SUMMA panel delivery 等是 kernel-local sub-op，由 XPU 放进同一次
 排程。需要跨 kernel 保留的转换，后续应作为独立 retained transition 建模。
 
-这是兼容当前未修改 XPU 的第一版接口。未来 XPU 若提供“输入 placement +
-输出 placement 可选”的统一查询，可以替换 adapter 内部枚举，不改变 physical
-DP。
+当前 XPU 已支持自然 output frontier 查询；adapter 不枚举 output-domain 笛卡尔积。
+接口能力与 MLA 的 distributed probe 见
+[XPU Placed-Block 接口能力测试报告](XPU_Placed_Block接口能力测试报告_zh.md)。
