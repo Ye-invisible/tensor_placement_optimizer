@@ -1,0 +1,9 @@
+digraph G {
+ graph [bgcolor="white",rankdir=TB,nodesep=.28,ranksep=.35,pad=.25]
+ node [shape=box,style="rounded,filled",fontname="DejaVu Sans",fontsize=12,color="#bdd2e3",fillcolor="#eef6fc",margin=".15,.09"]
+ edge [color="#406484",arrowsize=.65]
+ subgraph cluster_before { label="4 kernels    /    18,915 ns"; color="#cbd5e1"; a[label="Projection"]; b[label="Residual + RMSNorm"]; c[label="Dense FFN",fillcolor="#ffedd5"]; d[label="Add"]; a->b->c->d;b->d [style=dashed] }
+ subgraph cluster_after { label="Auto    /    8 stages    /    12,710 ns"; color="#8ccdbd"; e[label="Projection   1,182"]; f[label="Residual + RMSNorm   4,808"]; h[label="Add   2,675"];e->f; f->h[style=dashed]
+ subgraph cluster_ffn {label="Dense FFN";color="#53bda3"; node [fillcolor="#d9f6ed"];g[label="Gate   2,908"];u[label="Up   382"];s[label="SiLU   63"];m[label="Mul   38"];p[label="Down   654"]; g->s->m->p;u->m}
+ f->g;f->u;p->h }
+}

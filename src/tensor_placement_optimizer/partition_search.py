@@ -53,7 +53,10 @@ def best_partition(boundaries, solve, *, forced=(), limit=16):
             cost = float("inf")
         else:
             cost = result.total_latency_ns
-            trials.append(dict(cuts=cuts, latency_ns=cost))
+            trial = dict(cuts=cuts, latency_ns=cost)
+            if incumbent is not None and incumbent.baseline is not None:
+                trial["baseline_ns"] = incumbent.baseline.total_latency_ns
+            trials.append(trial)
             if best is None or cost < best[0].total_latency_ns:
                 best = result, incumbent, model, cuts
         # Even an infeasible grouping may have feasible neighbors.
@@ -74,3 +77,59 @@ def best_partition(boundaries, solve, *, forced=(), limit=16):
     if best is None:
         raise ValueError(f"no feasible partition among {len(trials)} trials: {trials}")
     return *best, trials
+
+
+def contraction_groups(segments, contraction, split):
+    """Keep launch boundaries and isolate contractions in selected launches."""
+    groups = []
+    for index, segment in enumerate(segments):
+        pending = []
+        for op in segment.operations:
+            if index in split and op.kind == contraction:
+                if pending:
+                    groups.append(tuple(pending))
+                    pending.clear()
+                groups.append((op.id,))
+            else:
+                pending.append(op.id)
+        if pending:
+            groups.append(tuple(pending))
+    return tuple(groups)
+
+
+def best_contraction_partition(segments, contraction, solve, *, limit=16, forbidden=()):
+    """Search one binary split decision per composite matrix launch.
+
+    The existing search starts with all boundaries enabled. Here enabled
+    means keeping a launch fused, so the original always wins a tie.
+    """
+    eligible = []
+    forbidden = set(forbidden)
+    for i, segment in enumerate(segments):
+        ops = segment.operations
+        if len(ops) < 2 or not any(op.kind == contraction for op in ops):
+            continue
+        if any(forbidden.intersection(a.outputs) for a, b in zip(ops, ops[1:])
+               if contraction in (a.kind, b.kind)):
+            continue
+        eligible.append(i)
+
+    def split(fused):
+        return tuple(i for i in eligible if i not in fused)
+
+    def evaluate(fused):
+        return solve(contraction_groups(segments, contraction, split(fused)))
+
+    result, baseline, model, fused, trials = best_partition(tuple(eligible), evaluate, limit=limit)
+    for trial in trials:
+        trial["split_kernels"] = split(trial.pop("cuts"))
+    selected = split(fused)
+    baseline_trials = [trial for trial in trials if "baseline_ns" in trial]
+    return result, baseline, model, {
+        "original_baseline_ns": trials[0].get("baseline_ns"),
+        "best_partition_baseline": min(baseline_trials, key=lambda x: x["baseline_ns"], default=None),
+        "eligible_kernels": eligible,
+        "split_kernels": selected,
+        "operation_groups": contraction_groups(segments, contraction, selected),
+        "partition_trials": trials,
+    }

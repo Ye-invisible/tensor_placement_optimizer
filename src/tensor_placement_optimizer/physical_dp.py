@@ -4,7 +4,7 @@ from collections import OrderedDict
 from dataclasses import dataclass, replace
 from itertools import product
 from time import perf_counter
-from typing import Mapping, Protocol
+from typing import Literal, Mapping, Protocol
 
 from .graph_order import stable_topological_kernels
 from .model import (
@@ -53,13 +53,41 @@ class _Label:
     initial_placements: State = ()
 
 
+class NoFeasiblePath(ValueError):
+    """A search exhausted its candidates without a complete path."""
+
+
 @dataclass(frozen=True)
 class IncumbentSearchResult:
     """A bounded incumbent followed by exact DP using the same query cache."""
 
-    baseline: PhysicalOptimizationResult
+    baseline: PhysicalOptimizationResult | None
     result: PhysicalOptimizationResult
     cache_entries: int
+    baseline_costs: dict[str, int | None]
+
+
+def semantic_inheritance(problem, operation_kinds: Mapping[str, tuple[str, ...]]):
+    """Select one same-shape resident input of pure pointwise stages.
+
+    Depth is longest producer path. Equal depths prefer the first input.
+    Unknown stages, reductions and axis changes remain unconstrained.
+    """
+    tensors = problem.tensors_by_id
+    depth = {}
+    selected = {}
+    for kernel in stable_topological_kernels(problem):
+        kinds = operation_kinds.get(kernel.id, ())
+        if kinds and all(kind in {"map", "cast"} for kind in kinds) and len(kernel.outputs) == 1:
+            def shape(name):
+                return tuple(size for _, size in tensors[name].shape)
+            candidates = [x for x in kernel.inputs
+                          if x in depth and shape(x) == shape(kernel.outputs[0])]
+            if candidates:
+                selected[kernel.id] = max(candidates, key=depth.get)
+        level = 1 + max((depth.get(x, 0) for x in kernel.inputs), default=0)
+        depth.update(dict.fromkeys(kernel.outputs, level))
+    return selected
 
 
 def optimize_physical_placements(
@@ -75,6 +103,9 @@ def optimize_physical_placements(
     transition_alpha: float = 1.0,
     layer_statistics: list[dict[str, object]] | None = None,
     initial_input_policy: str = "dram",
+    inherit_only: bool = False,
+    kernel_groups: tuple[int, ...] | None = None,
+    semantic_kinds: Mapping[str, tuple[str, ...]] | None = None,
     query_cache: OrderedDict | None = None,
 ) -> PhysicalOptimizationResult:
     """Layered DP over per-tensor physical input placement domains.
@@ -184,6 +215,7 @@ def optimize_physical_placements(
     constrained_evaluate = getattr(cost_model, "evaluate_constrained_inputs", None)
     preflight_inputs = getattr(cost_model, "preflight_inputs", None)
     preflight_transition = getattr(cost_model, "preflight_transition", None)
+    reusable_rejection = getattr(cost_model, "reusable_input_rejection", None)
     query_key = getattr(cost_model, "query_cache_key", None)
     estimate_transition = getattr(cost_model, "estimate_transition", None)
     preselect = transition_preselection and estimate_transition is not None
@@ -199,7 +231,25 @@ def optimize_physical_placements(
     returned_candidates = capacity_pruned = custody_pruned = 0
     memory_preflight_pruned = 0
     update_artifacts = getattr(cost_model, "update_artifacts", None)
+    if kernel_groups is not None and len(kernel_groups) != len(problem.kernels):
+        raise ValueError("Expected one group per kernel")
+    if semantic_kinds is not None and (inherit_only or kernel_groups is not None):
+        raise ValueError("Choose only one inheritance policy")
+    semantic_inputs = semantic_inheritance(problem, semantic_kinds) if semantic_kinds else {}
+    producer_groups = {}
     for index, kernel in enumerate(problem.kernels):
+        inherit = frozenset()
+        if kernel.id in semantic_inputs:
+            inherit = frozenset((semantic_inputs[kernel.id],))
+        elif inherit_only:
+            inherit = frozenset(kernel.inputs)
+        elif kernel_groups is not None:
+            group = kernel_groups[index]
+            inherit = frozenset(t for t in kernel.inputs if producer_groups.get(t) == group)
+            producer_groups.update(dict.fromkeys(kernel.outputs, group))
+        projected_rejections = OrderedDict()
+        projected_hits = 0
+        skipped_bound = skipped_contract = 0
         layer_started = perf_counter()
         evaluation_seconds = 0.0
         transition_seconds = 0.0
@@ -231,13 +281,14 @@ def optimize_physical_placements(
             }
             input_domains = tuple(domain_cache[tensor_id] for tensor_id in kernel.inputs)
             for label, current, selected, identity, arriving in _layer_requests(
-                labels, kernel, input_domains, preselect,
+                labels, kernel, input_domains, preselect, inherit=inherit,
                 graph_inputs=frozenset(problem.graph_inputs),
                 declared_initial=declared_initial,
                 preplaced=initial_input_policy == "preplaced",
             ):
                 if upper_bound_ns is not None and label.latency_ns > upper_bound_ns:
                     bound_pruned += 1
+                    skipped_bound += 1
                     continue
                 source_inputs = {name: current[name] for name in kernel.inputs}
                 artifacts = dict(label.artifacts)
@@ -246,6 +297,7 @@ def optimize_physical_placements(
                     reason = preflight_inputs(kernel, tensors, selected)
                     if reason is not None:
                         constraint_pruned += 1
+                        skipped_contract += 1
                         diagnostics.append(
                             f"{kernel.id}: XPU public-contract preflight: {reason}"
                         )
@@ -305,6 +357,11 @@ def optimize_physical_placements(
                                          > source_baseline)):
                                 mapping_baseline_pruned += 1
                                 continue
+                # Stage-local only. Successful frontiers retain the complete
+                # inventory key because they can return side tensor artifacts.
+                projection = None
+                if reusable_rejection is not None and cost_cache_size and not frozen_outputs:
+                    projection = (_state(source_inputs), _state(selected))
                 key = None
                 if query_key is not None and cost_cache_size:
                     key = (
@@ -312,7 +369,12 @@ def optimize_physical_placements(
                         _state(frozen_outputs),
                         query_key(kernel, current, artifacts, selected),
                     )
-                if key is not None and key in layer_query_cache:
+                if projection is not None and projection in projected_rejections:
+                    results = projected_rejections[projection]
+                    projected_rejections.move_to_end(projection)
+                    projected_hits += 1
+                    cache_hits += 1
+                elif key is not None and key in layer_query_cache:
                     results = layer_query_cache[key]
                     layer_query_cache.move_to_end(key)
                     cache_hits += 1
@@ -330,6 +392,10 @@ def optimize_physical_placements(
                             )
                     finally:
                         evaluation_seconds += perf_counter() - query_started
+                    if projection is not None and reusable_rejection(results):
+                        projected_rejections[projection] = results
+                        if len(projected_rejections) > cost_cache_size:
+                            projected_rejections.popitem(last=False)
                     returned_candidates += len(results) if isinstance(results, tuple) else 0
                     if (key is not None and isinstance(results, tuple)
                             and any(result.feasible for result in results)):
@@ -491,7 +557,7 @@ def optimize_physical_placements(
             if not next_labels:
                 recent = tuple(dict.fromkeys(diagnostics[-8:]))
                 detail = f": {'; '.join(recent)}" if recent else ""
-                raise ValueError(
+                raise NoFeasiblePath(
                     f"no feasible physical transition for {kernel.id!r}{detail}"
                 )
             states_before_beam = len(next_labels)
@@ -534,6 +600,11 @@ def optimize_physical_placements(
                 layer_statistics.append({
                     "kernel_id": kernel.id,
                     "completed": completed,
+                    "projected_cache_hits": projected_hits,
+                    "request_bound_pruned": skipped_bound,
+                    "contract_preflight_pruned": skipped_contract,
+                    "domain_sizes": [len(d) for d in input_domains],
+                    "inherited_inputs": sorted(inherit),
                     "live_before": live_before,
                     "live_after": sorted({name for label in next_labels.values() for name, _ in label.state}),
                     "entry_states": entry_states,
@@ -554,7 +625,7 @@ def optimize_physical_placements(
                for name, placement in required_outputs.items())
     )
     if not eligible:
-        raise ValueError("no final state satisfies required output placements")
+        raise NoFeasiblePath("no final state satisfies required output placements")
     winner = min(eligible, key=lambda label: label.latency_ns)
     finals = tuple(
         item for item in winner.state if item[0] in problem.graph_outputs
@@ -588,55 +659,60 @@ def optimize_with_beam_incumbent(
     domains: PhysicalPlacementDomainProvider,
     cost_model: PhysicalKernelCostModel,
     *,
-    baseline_beam_width: int = 4,
+    baseline_layers: dict[str, list] | None = None,
+    baseline_beam_width: int | None | Literal["combined"] = "combined",
+    inherit_only: bool = False,
     cost_cache_size: int = 4096,
     upper_bound_ns: int | None = None,
     transition_preselection: bool = False,
     mapping_baseline_pruning: bool = False,
     transition_alpha: float = 1.0,
     initial_input_policy: str = "dram",
+    kernel_groups: tuple[int, ...] | None = None,
+    semantic_kinds: Mapping[str, tuple[str, ...]] | None = None,
     layer_statistics: list[dict[str, object]] | None = None,
 ) -> IncumbentSearchResult:
-    """Use beam-K to obtain an incumbent, then run unbounded-width DP from that bound.
-
-    Returned custody artifacts are backend-private objects, so reuse is scoped
-    to this process and this backend instance.  The backend-owned request key
-    includes custody, placements, and the selected input contract.
-    """
-
-    if type(baseline_beam_width) is not int or baseline_beam_width <= 0:
+    """Share one cache across the feasible-plan searches and unbounded-width DP."""
+    combined = baseline_beam_width == "combined"
+    if not combined and baseline_beam_width is not None and (
+        type(baseline_beam_width) is not int or baseline_beam_width <= 0
+    ):
         raise ValueError("baseline_beam_width must be a positive integer")
     cache = OrderedDict()
-    baseline = optimize_physical_placements(
-        problem, domains, cost_model,
-        max_labels_per_stage=baseline_beam_width,
-        cost_cache_size=cost_cache_size,
-        transition_preselection=transition_preselection,
-        mapping_baseline_pruning=mapping_baseline_pruning,
-        transition_alpha=transition_alpha,
-        initial_input_policy=initial_input_policy,
-        query_cache=cache,
-    )
-    incumbent = baseline.total_latency_ns
-    if upper_bound_ns is not None:
-        incumbent = min(incumbent, upper_bound_ns)
+    common = dict(cost_cache_size=cost_cache_size, query_cache=cache,
+                  transition_preselection=transition_preselection,
+                  mapping_baseline_pruning=mapping_baseline_pruning,
+                  transition_alpha=transition_alpha, initial_input_policy=initial_input_policy)
+    candidates = []
+    costs = {}
+    for width in ((None, 4) if combined else (baseline_beam_width,)):
+        name = "full-inherit" if width is None else f"beam-{width}"
+        try:
+            plan = optimize_physical_placements(
+                problem, domains, cost_model, max_labels_per_stage=width,
+                layer_statistics=baseline_layers.setdefault(name, []) if baseline_layers is not None else None,
+                inherit_only=inherit_only or width is None,
+                semantic_kinds=semantic_kinds if width is not None else None,
+                kernel_groups=kernel_groups, **common)
+        except NoFeasiblePath:
+            costs[name] = None
+            continue
+        costs[name] = plan.total_latency_ns
+        candidates.append(plan)
+    baseline = min(candidates, key=lambda plan: plan.total_latency_ns, default=None)
+    if baseline is not None:
+        if upper_bound_ns is None or upper_bound_ns > baseline.total_latency_ns:
+            upper_bound_ns = baseline.total_latency_ns
     result = optimize_physical_placements(
-        problem, domains, cost_model,
-        upper_bound_ns=incumbent,
-        cost_cache_size=cost_cache_size,
-        transition_preselection=transition_preselection,
-        mapping_baseline_pruning=mapping_baseline_pruning,
-        transition_alpha=transition_alpha,
-        initial_input_policy=initial_input_policy,
-        layer_statistics=layer_statistics,
-        query_cache=cache,
-    )
-    return IncumbentSearchResult(baseline, result, len(cache))
+        problem, domains, cost_model, upper_bound_ns=upper_bound_ns,
+        layer_statistics=layer_statistics, semantic_kinds=semantic_kinds, inherit_only=inherit_only,
+        kernel_groups=kernel_groups, **common)
+    return IncumbentSearchResult(baseline, result, len(cache), costs)
 
 
 def _layer_requests(
     labels, kernel, input_domains, identity_first, *, graph_inputs,
-    declared_initial, preplaced,
+    declared_initial, preplaced, inherit=frozenset(),
 ):
     """Yield requests after lazily introducing graph inputs at first use.
 
@@ -656,16 +732,25 @@ def _layer_requests(
             for name, domain in zip(kernel.inputs, input_domains, strict=True):
                 if name not in arriving:
                     current[name] = stored[name]
-                    requested_domains.append(domain)
+                    requested_domains.append((stored[name],) if name in inherit else domain)
                 elif preplaced:
                     requested_domains.append(domain)
                 else:
                     current[name] = declared_initial[name]
                     requested_domains.append(domain)
-            identity = tuple(
-                current[name] if name not in arriving or not preplaced else None
-                for name in kernel.inputs
-            )
+            # Generate only matching tuples in the identity pass. Free roots
+            # can start anywhere, but resident inputs must keep their position.
+            if identity_pass:
+                requested_domains = [
+                    domain if name not in current else
+                    ((current[name],) if current[name] in domain else ())
+                    for name, domain in zip(kernel.inputs, requested_domains, strict=True)
+                ]
+            elif identity_first and all(
+                name not in current or domain == (current[name],)
+                for name, domain in zip(kernel.inputs, requested_domains, strict=True)
+            ):
+                continue
             for values in product(*requested_domains):
                 # For a free first-use input its selected placement is also its
                 # source placement.  For all other inputs, identity means no

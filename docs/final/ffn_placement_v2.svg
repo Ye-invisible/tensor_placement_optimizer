@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 640" font-family="sans-serif"><rect width="980" height="640" fill="#f4f7fb"/>
+<text x="24" y="36" font-size="24" fill="#17334e">残差 FFN   /   128 × 512      获选布局</text>
+<text x="730" y="36" font-size="19" fill="#17334e">八段合计   12,710 ns</text>
+<text x="24" y="80" font-size="16" fill="#50657c">执行段</text>
+<text x="201" y="80" font-size="16" fill="#50657c">激活输入请求</text>
+<text x="490" y="80" font-size="16" fill="#50657c">权重请求</text>
+<text x="700" y="80" font-size="16" fill="#50657c">输出所在位置与每核形状</text>
+<rect x="12" y="93" width="956" height="55" rx="6" fill="white"/>
+<text x="24" y="127" font-size="17" fill="#17334e">01   输出投影</text>
+<text x="201" y="127" font-size="17" fill="#17334e">Core0  ·  128×128</text>
+<text x="490" y="127" font-size="17" fill="#17334e">Core0  ·  512×128</text>
+<text x="758" y="127" font-size="17" fill="#235d9c">Core0   128×512</text>
+<rect x="699" y="99" width="9" height="9" rx="1" fill="#235d9c"/>
+<rect x="710" y="99" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="721" y="99" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="732" y="99" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="699" y="110" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="710" y="110" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="721" y="110" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="732" y="110" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="699" y="121" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="710" y="121" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="721" y="121" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="732" y="121" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="699" y="132" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="710" y="132" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="721" y="132" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="732" y="132" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="12" y="151" width="956" height="55" rx="6" fill="white"/>
+<text x="24" y="185" font-size="17" fill="#17334e">02   残差归一化</text>
+<text x="201" y="185" font-size="17" fill="#17334e">Core0  ·  投影和残差</text>
+<text x="490" y="185" font-size="17" fill="#17334e">Core0  ·  512</text>
+<text x="758" y="185" font-size="17" fill="#235d9c">Core0   两路 128×512</text>
+<rect x="699" y="157" width="9" height="9" rx="1" fill="#235d9c"/>
+<rect x="710" y="157" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="721" y="157" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="732" y="157" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="699" y="168" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="710" y="168" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="721" y="168" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="732" y="168" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="699" y="179" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="710" y="179" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="721" y="179" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="732" y="179" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="699" y="190" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="710" y="190" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="721" y="190" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="732" y="190" width="9" height="9" rx="1" fill="#dfe7ef"/>
+<rect x="12" y="209" width="956" height="55" rx="6" fill="white"/>
+<text x="24" y="243" font-size="17" fill="#17334e">03   Gate</text>
+<text x="201" y="243" font-size="17" fill="#17334e">归一化 → 行切 32×512</text>
+<text x="490" y="243" font-size="17" fill="#17334e">列切 64×512</text>
+<text x="758" y="243" font-size="17" fill="#087a70">4×4   32×64</text>
+<rect x="699" y="215" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="215" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="215" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="215" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="699" y="226" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="226" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="226" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="226" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="699" y="237" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="237" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="237" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="237" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="699" y="248" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="248" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="248" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="248" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="12" y="267" width="956" height="55" rx="6" fill="white"/>
+<text x="24" y="301" font-size="17" fill="#17334e">04   SiLU</text>
+<text x="201" y="301" font-size="17" fill="#17334e">Gate  ·  4×4  32×64</text>
+<text x="490" y="301" font-size="17" fill="#17334e">—</text>
+<text x="758" y="301" font-size="17" fill="#087a70">4×4   32×64</text>
+<rect x="699" y="273" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="273" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="273" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="273" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="699" y="284" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="284" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="284" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="284" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="699" y="295" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="295" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="295" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="295" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="699" y="306" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="306" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="306" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="306" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="12" y="325" width="956" height="55" rx="6" fill="white"/>
+<text x="24" y="359" font-size="17" fill="#17334e">05   Up</text>
+<text x="201" y="359" font-size="17" fill="#17334e">归一化 → 行切 32×512</text>
+<text x="490" y="359" font-size="17" fill="#17334e">列切 64×512</text>
+<text x="758" y="359" font-size="17" fill="#087a70">4×4   32×64</text>
+<rect x="699" y="331" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="331" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="331" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="331" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="699" y="342" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="342" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="342" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="342" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="699" y="353" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="353" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="353" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="353" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="699" y="364" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="364" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="364" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="364" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="12" y="383" width="956" height="55" rx="6" fill="white"/>
+<text x="24" y="417" font-size="17" fill="#17334e">06   Mul</text>
+<text x="201" y="417" font-size="17" fill="#17334e">SiLU 和 Up  ·  同块相乘</text>
+<text x="490" y="417" font-size="17" fill="#17334e">—</text>
+<text x="758" y="417" font-size="17" fill="#087a70">4×4   32×64</text>
+<rect x="699" y="389" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="389" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="389" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="389" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="699" y="400" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="400" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="400" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="400" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="699" y="411" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="411" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="411" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="411" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="699" y="422" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="422" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="422" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="422" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="12" y="441" width="956" height="55" rx="6" fill="white"/>
+<text x="24" y="475" font-size="17" fill="#17334e">07   Down</text>
+<text x="201" y="475" font-size="17" fill="#17334e">Mul → 行切 32×256</text>
+<text x="490" y="475" font-size="17" fill="#17334e">列切 128×256</text>
+<text x="758" y="475" font-size="17" fill="#087a70">4×4   32×128</text>
+<rect x="699" y="447" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="447" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="447" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="447" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="699" y="458" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="458" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="458" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="458" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="699" y="469" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="469" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="469" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="469" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="699" y="480" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="710" y="480" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="721" y="480" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="732" y="480" width="9" height="9" rx="1" fill="#087a70"/>
+<rect x="12" y="499" width="956" height="55" rx="6" fill="white"/>
+<text x="24" y="533" font-size="17" fill="#17334e">08   Add</text>
+<text x="201" y="533" font-size="17" fill="#17334e">Down 和第 2 段残差 → M16</text>
+<text x="490" y="533" font-size="17" fill="#17334e">—</text>
+<text x="758" y="533" font-size="17" fill="#7046ad">M16   8×512</text>
+<rect x="699" y="505" width="9" height="9" rx="1" fill="#7046ad"/>
+<rect x="710" y="505" width="9" height="9" rx="1" fill="#7046ad"/>
+<rect x="721" y="505" width="9" height="9" rx="1" fill="#7046ad"/>
+<rect x="732" y="505" width="9" height="9" rx="1" fill="#7046ad"/>
+<rect x="699" y="516" width="9" height="9" rx="1" fill="#7046ad"/>
+<rect x="710" y="516" width="9" height="9" rx="1" fill="#7046ad"/>
+<rect x="721" y="516" width="9" height="9" rx="1" fill="#7046ad"/>
+<rect x="732" y="516" width="9" height="9" rx="1" fill="#7046ad"/>
+<rect x="699" y="527" width="9" height="9" rx="1" fill="#7046ad"/>
+<rect x="710" y="527" width="9" height="9" rx="1" fill="#7046ad"/>
+<rect x="721" y="527" width="9" height="9" rx="1" fill="#7046ad"/>
+<rect x="732" y="527" width="9" height="9" rx="1" fill="#7046ad"/>
+<rect x="699" y="538" width="9" height="9" rx="1" fill="#7046ad"/>
+<rect x="710" y="538" width="9" height="9" rx="1" fill="#7046ad"/>
+<rect x="721" y="538" width="9" height="9" rx="1" fill="#7046ad"/>
+<rect x="732" y="538" width="9" height="9" rx="1" fill="#7046ad"/>
+<text x="24" y="590" font-size="16" fill="#17334e">行切：按 Mesh 行切 Token，同一行内复制。列切：按 Mesh 列切输出特征，同一列内复制。</text>
+<text x="24" y="620" font-size="16" fill="#17334e">输出网格中，着色格表示持有数据的核。绿色按两个轴切分，紫色只切 Token，保留全部 512 个特征。</text>
+</svg>

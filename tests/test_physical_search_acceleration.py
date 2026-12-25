@@ -33,6 +33,33 @@ class LegacyCost:
 
 
 class SearchAccelerationTests(unittest.TestCase):
+    def test_projected_rejections_keep_side_tensor_costs_separate(self):
+        from tensor_placement_optimizer.backends.archlab.adapter import ArchlabPlacedBlockProvider
+        p0, p1 = self.p0, self.p1
+
+        class Cost:
+            reusable_input_rejection = staticmethod(ArchlabPlacedBlockProvider.reusable_input_rejection)
+
+            def evaluate_fixed_inputs(self, kernel, tensors, inventory, artifacts, selected):
+                if kernel.id == 'h':
+                    return tuple(PhysicalKernelCostResult(True, i+1, (('h', p),))
+                                 for i, p in enumerate((p0, p1)))
+                if kernel.id == 't':
+                    if selected['x'] == p1:
+                        return (PhysicalKernelCostResult(False, diagnostics=(
+                            "matrix inputs require the same declared member mesh",)),)
+                    if inventory['h'] == p0:
+                        return (PhysicalKernelCostResult(False, diagnostics=("capacity",)),)
+                return (PhysicalKernelCostResult(True, 1, ((kernel.id, p0),)),)
+
+        baseline = optimize_physical_placements(self.problem, self.domains, Cost())
+        layers = []
+        cached = optimize_physical_placements(self.problem, self.domains, Cost(),
+                                              cost_cache_size=16, layer_statistics=layers)
+        self.assertEqual(baseline.decisions, cached.decisions)
+        self.assertEqual(layers[1]['projected_cache_hits'], 2)
+        self.assertEqual(baseline.stats.cost_queries, cached.stats.cost_queries+2)
+
     def test_layer_statistics_and_uncached_default_preserve_full_path(self):
         model = MimicPlacedBlockCostModel(self.values, seed=42)
         layers = []
@@ -142,6 +169,59 @@ class SearchAccelerationTests(unittest.TestCase):
             self.assertLessEqual(actual.stats.cost_queries, expected.stats.cost_queries)
             hits += actual.stats.cost_cache_hits
         self.assertGreater(hits, 0)
+
+    def test_combined_default_and_fallback(self):
+        from argparse import ArgumentParser
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        from tensor_placement_optimizer.baseline_cli import add_baseline_options, resolve_baseline
+        from tensor_placement_optimizer.physical_dp import NoFeasiblePath
+        parser = ArgumentParser()
+        parser.add_argument("--beam-width", type=int)
+        add_baseline_options(parser)
+        self.assertEqual(resolve_baseline(parser, parser.parse_args([])), ("combined", 4))
+        for a, b in [(8,4),(4,8),(None,4),(8,None),(None,None)]:
+            def plan(value):
+                return NoFeasiblePath() if value is None else SimpleNamespace(total_latency_ns=value)
+            with patch("tensor_placement_optimizer.physical_dp.optimize_physical_placements",
+                       side_effect=[plan(a),plan(b),plan(1)]) as run:
+                search = optimize_with_beam_incumbent(self.problem, self.domains, None)
+            full, beam, main = [call.kwargs for call in run.call_args_list]
+            self.assertTrue(full["inherit_only"])
+            self.assertEqual(beam["max_labels_per_stage"],4)
+            self.assertIsNone(main.get("max_labels_per_stage"))
+            self.assertEqual(main["upper_bound_ns"],min((x for x in (a,b) if x is not None),default=None))
+            self.assertEqual(search.baseline_costs,{"full-inherit":a,"beam-4":b})
+            self.assertIs(full["query_cache"],main["query_cache"])
+            self.assertIs(beam["query_cache"],main["query_cache"])
+
+    def test_baseline_strategies_bound_only_the_second_pass(self):
+        from argparse import ArgumentParser
+        from tensor_placement_optimizer.baseline_cli import add_baseline_options, resolve_baseline
+
+        parser = ArgumentParser()
+        parser.add_argument("--beam-width", type=int)
+        add_baseline_options(parser)
+
+        def model():
+            return MimicPlacedBlockCostModel(self.values, seed=42)
+
+        exact = optimize_physical_placements(self.problem, self.domains, model())
+        for name, width in (("full-inherit", None), ("beam-1", 1), ("beam-4", 4)):
+            with self.subTest(name=name):
+                args = parser.parse_args(["--baseline", name])
+                self.assertEqual(resolve_baseline(parser, args), (name, width))
+                expected = optimize_physical_placements(
+                    self.problem, self.domains, model(),
+                    inherit_only=name == "full-inherit", max_labels_per_stage=width,
+                    cost_cache_size=4096,
+                )
+                search = optimize_with_beam_incumbent(
+                    self.problem, self.domains, model(), baseline_beam_width=width,
+                )
+                self.assertEqual(search.baseline.decisions, expected.decisions)
+                self.assertEqual(search.baseline.stats.cost_queries, expected.stats.cost_queries)
+                self.assertEqual(search.result.total_latency_ns, exact.total_latency_ns)
 
     def test_beam_incumbent_reuses_queries_for_exact_search(self):
         expected = optimize_physical_placements(

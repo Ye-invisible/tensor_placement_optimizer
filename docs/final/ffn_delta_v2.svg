@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 370" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#15314b"><rect width="1040" height="370" fill="#f8fafc"/><text x="520" y="30" font-weight="bold">FFN  ·  128 × 512     |     时延变化（ns）     绿色为减少，橙色为增加</text>
+<rect x="36" y="113.023" width="68" height="196.977" fill="#244b72"/><text x="70" y="103.023">17,969</text><text x="70" y="340">贪心</text>
+<path d="M104 113.023h32" stroke="#64748b" stroke-dasharray="4 3"/>
+<rect x="136" y="80.41899999999998" width="68" height="32.60400000000001" fill="#cb5824"/><text x="170" y="70.41899999999998">+988</text><text x="170" y="340">投影</text>
+<path d="M204 80.41899999999998h32" stroke="#64748b" stroke-dasharray="4 3"/>
+<rect x="236" y="80.41899999999998" width="68" height="81.906" fill="#07846e"/><text x="270" y="70.41899999999998">-2,482</text><text x="270" y="340">归一化</text>
+<path d="M304 162.325h32" stroke="#64748b" stroke-dasharray="4 3"/>
+<rect x="336" y="140.281" width="68" height="22.043999999999983" fill="#cb5824"/><text x="370" y="130.281">+668</text><text x="370" y="340">Gate</text>
+<path d="M404 140.281h32" stroke="#64748b" stroke-dasharray="4 3"/>
+<rect x="436" y="140.281" width="68" height="30.920999999999992" fill="#07846e"/><text x="470" y="130.281">-937</text><text x="470" y="340">SiLU</text>
+<path d="M504 171.202h32" stroke="#64748b" stroke-dasharray="4 3"/>
+<rect x="536" y="171.202" width="68" height="61.809" fill="#07846e"/><text x="570" y="161.202">-1,873</text><text x="570" y="340">Up</text>
+<path d="M604 233.011h32" stroke="#64748b" stroke-dasharray="4 3"/>
+<rect x="636" y="233.011" width="68" height="18.545999999999992" fill="#07846e"/><text x="670" y="223.011">-562</text><text x="670" y="340">Mul</text>
+<path d="M704 251.557h32" stroke="#64748b" stroke-dasharray="4 3"/>
+<rect x="736" y="251.557" width="68" height="35.013000000000005" fill="#07846e"/><text x="770" y="241.557">-1,061</text><text x="770" y="340">Down</text>
+<path d="M804 286.57h32" stroke="#64748b" stroke-dasharray="4 3"/>
+<rect x="836" y="286.57" width="68" height="2" fill="#cb5824"/><text x="870" y="276.57">+0</text><text x="870" y="340">Add</text>
+<path d="M904 286.57h32" stroke="#64748b" stroke-dasharray="4 3"/>
+<rect x="936" y="286.57" width="68" height="23.430000000000007" fill="#244b72"/><text x="970" y="276.57">12,710</text><text x="970" y="340">联合搜索</text>
+<text x="520" y="363" font-size="13" fill="#526477">首尾总量柱从 12,000 ns 起绘</text></svg>

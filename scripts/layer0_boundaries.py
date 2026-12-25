@@ -52,3 +52,36 @@ def partition_groups(session):
         ImportedCardStage(program, program.external_tensor_ids),
         handoff_memory='dram', operation_groups=groups)
     return cuts, session._build_physical_partition(partition, 'segment')
+
+
+def separate_launches(session):
+    """Reorder independent PT2 branches to match the MLA launch sequence."""
+    from archlab.application.card_stage_chain import ImportedCardStage
+    from archlab.application.card_stage_partition import partition_imported_card_stage
+
+    program = session.source.program
+    spans = {
+        'input_norm': range(6), 'qa': range(6, 7), 'kv': range(13, 14),
+        'kpe': range(20, 21), 'q_norm': range(7, 13),
+        'latent_store': (*range(14, 20), *range(21, 38), *range(65, 69)),
+        'qb': range(38, 40), 'q_rope': range(40, 61), 'absorb': range(61, 65),
+        'index_k': range(69, 93), 'cache_store': range(93, 95),
+        'score_topk': range(95, 98),
+    }
+    start = 98
+    for end, _, name in GROUPS[4:]:
+        spans[name] = range(start, end+1)
+        start = end+1
+    if len(program.operations)==777:
+        # Both head-wise expansions add 24 operations to the original launch.
+        def expand(i):
+            base=i+24*(i>63)+24*(i>710)
+            return range(base,base+(25 if i in (63,710) else 1))
+        spans={name:tuple(j for i in span for j in expand(i)) for name,span in spans.items()}
+    if sorted(i for span in spans.values() for i in span) != list(range(len(program.operations))):
+        raise ValueError('Incomplete launch map')
+    groups = tuple(tuple(program.operations[i].id for i in span) for span in spans.values())
+    partition = partition_imported_card_stage(
+        ImportedCardStage(program, program.external_tensor_ids),
+        handoff_memory='dram', operation_groups=groups)
+    return list(spans), session._build_physical_partition(partition, 'segment')

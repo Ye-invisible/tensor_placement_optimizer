@@ -49,3 +49,34 @@ class PartitionTests(TestCase):
         result, _, model, cuts, trials = best_partition(("a","b"), solve)
         self.assertEqual((result.total_latency_ns, model, cuts), (3, ("b",), ("b",)))
         self.assertIn("error", trials[1])
+
+
+class ContractionTests(TestCase):
+    def search(self, costs, **options):
+        from tensor_placement_optimizer.partition_search import best_contraction_partition
+        ops = [Obj(id=str(i), kind=k, outputs=(str(i),)) for i,k in enumerate("CCMMMC")]
+        segments = [Obj(operations=ops), Obj(operations=[Obj(id="add", kind="M")])]
+
+        def solve(groups):
+            self.assertEqual(groups[-1], ("add",))
+            self.assertEqual(sum(groups, ()), tuple("012345") + ("add",))
+            cost = costs[len(groups)]
+            if cost is None:
+                raise ValueError("no feasible physical transition for test")
+            return Obj(total_latency_ns=cost), Obj(baseline=Obj(total_latency_ns=cost+1)), None
+
+        return best_contraction_partition(segments, "C", solve, **options)[-1]
+
+    def test_dense(self):
+        info = self.search({2: 20, 5: 12})
+        self.assertEqual(info["operation_groups"][:-1], (("0",), ("1",), ("2","3","4"), ("5",)))
+        self.assertEqual(info["original_baseline_ns"], 21)
+        self.assertEqual(info["best_partition_baseline"]["baseline_ns"], 13)
+
+    def test_keep_original(self):
+        for cost in (20, 21, None):
+            self.assertEqual(self.search({2: 20, 5: cost})["split_kernels"], ())
+
+    def test_budget_and_forbidden(self):
+        for kwargs in (dict(limit=1), dict(forbidden=("1",))):
+            self.assertEqual(len(self.search({2: 20}, **kwargs)["partition_trials"]), 1)

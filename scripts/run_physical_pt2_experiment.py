@@ -11,6 +11,7 @@ from tensor_placement_optimizer.backends.archlab import ArchlabOptimizationSessi
 from tensor_placement_optimizer.physical_domain import (
     FilteredPhysicalPlacementDomainProvider,
 )
+from tensor_placement_optimizer.baseline_cli import add_baseline_options, resolve_baseline
 from tensor_placement_optimizer.physical_dp import (
     optimize_physical_placements,
     optimize_with_beam_incumbent,
@@ -34,7 +35,7 @@ def main(argv=None):
     )
     parser.add_argument("--output")
     parser.add_argument("--beam-width", type=int)
-    parser.add_argument("--incumbent-beam-width", type=int, default=4)
+    add_baseline_options(parser)
     parser.add_argument(
         "--upper-bound-ns", type=int,
         help=("Known feasible end-to-end upper bound for exact bound pruning; "
@@ -53,7 +54,7 @@ def main(argv=None):
     parser.add_argument("--host-timeout-seconds", type=int, default=120)
     parser.add_argument(
         "--segmentation",
-        choices=("layer0-groups", "layer0-auto", "auto", "whole", "per-operation", "isolated"),
+        choices=("launch-auto", "launch-all", "auto-edges", "layer0-groups", "layer0-auto", "auto", "whole", "per-operation", "isolated"),
         default="per-operation",
         help=("Default: isolate every imported input operation. Use auto to "
               "apply the importer's recommended cut policy."),
@@ -65,8 +66,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.beam_width is not None and args.beam_width <= 0:
         parser.error("--beam-width must be a positive integer")
-    if args.incumbent_beam_width < 0:
-        parser.error("--incumbent-beam-width must be nonnegative")
+    baseline, baseline_width = resolve_baseline(parser, args)
     if args.upper_bound_ns is not None and args.upper_bound_ns < 0:
         parser.error("--upper-bound-ns must be nonnegative")
     if args.host_timeout_seconds <= 0:
@@ -100,7 +100,20 @@ def main(argv=None):
     source_root = (args.archlab_root or Path(args.xpu_root)).resolve()
     session_class = ArchlabOptimizationSession if args.archlab_root else XpuOptimizationSession
     session = session_class.from_request(request, source_root=source_root)
-    if segmentation in ("layer0-auto", "layer0-groups"):
+    launch_sizes = None
+    if segmentation in ("launch-auto", "launch-all"):
+        # Audited PT2 exports only. Never split the three MLA result views.
+        layouts = {
+            "mla_q_kv_a_projection.pt2": ((), (4,)),
+            "tilelang_projection_norm_projection.pt2": (("matmul", "to_8"), (1, 16, 1)),
+        }
+        if source.name not in layouts or backend != "archlab":
+            parser.error("No audited ArchLab launch map for this input")
+        boundaries, launch_sizes = layouts[source.name]
+        problem, all_domains, cost_model = session.build_physical_segment_problem(cuts=boundaries)
+        if tuple(len(s.operations) for s in cost_model._segments) != launch_sizes:
+            raise ValueError("Launch map differs from imported PT2")
+    elif segmentation in ("layer0-auto", "layer0-groups"):
         from layer0_boundaries import GROUPS, select
         selected = select(session, source)
         if segmentation == "layer0-groups":
@@ -126,6 +139,29 @@ def main(argv=None):
                 )
             )
         )
+    if (source.name == "tilelang_projection_norm_projection.pt2"
+            and segmentation in ("launch-auto", "launch-all", "auto-edges", "per-operation") and backend == "archlab"):
+        # Keep the residual in DP inventory but out of the final matmul ABI.
+        from dataclasses import replace
+        *prefix, last = cost_model._segments
+        op, = last.operations
+        if set(last.result_values) - set(op.outputs) == {"to_2"}:
+            cost_model._segments = (*prefix, replace(last, result_values=op.outputs,
+                root_values=tuple(v for v in last.root_values if v.tensor_id in op.inputs)))
+    kernel_groups = None
+    if segmentation in ("auto-edges", "launch-auto"):
+        cuts = set(session.recommended_cuts)
+        groups = []
+        group = 0
+        for kernel in problem.kernels:
+            groups.append(group)
+            boundary = cuts.intersection(kernel.outputs)
+            if boundary:
+                group += 1
+                cuts -= boundary
+        if cuts:
+            raise ValueError(f"Unmatched kernel boundaries: {cuts}")
+        kernel_groups = tuple(groups)
     allowed = {
         "full": ("global-dram", "core0-rsram", "all-core-rsram"),
         "dram-only": ("global-dram",),
@@ -145,12 +181,12 @@ def main(argv=None):
         "initial_input_policy": args.initial_input_policy,
         "search_mode": "beam" if args.beam_width else ("heuristic" if args.mapping_baseline_pruning else "exact"),
         "beam_width": args.beam_width,
-        "incumbent_beam_width": (
-            args.incumbent_beam_width if args.beam_width is None
-            and args.incumbent_beam_width else None
-        ),
+        "baseline": baseline,
+        "incumbent_beam_width": baseline_width,
         "upper_bound_ns": args.upper_bound_ns,
         "segmentation": segmentation,
+        "launch_sizes": launch_sizes,
+        "kernel_groups": kernel_groups,
         **({"launch_groups": GROUPS, "selected_cuts": selected}
            if segmentation.startswith("layer0-") else {}),
         "recommended_cuts": list(session.recommended_cuts),
@@ -180,6 +216,7 @@ def main(argv=None):
         signal.signal(signal.SIGALRM, timeout_handler)
         signal.alarm(args.host_timeout_seconds)
         common_search = {
+            "kernel_groups": kernel_groups,
             "upper_bound_ns": args.upper_bound_ns,
             "layer_statistics": common["layers"],
             "transition_preselection": args.transition_preselection,
@@ -188,14 +225,15 @@ def main(argv=None):
             "initial_input_policy": args.initial_input_policy,
         }
         incumbent = None
-        if args.beam_width is None and args.incumbent_beam_width:
+        if baseline is not None:
             incumbent = optimize_with_beam_incumbent(
                 problem, domains, cost_model,
-                baseline_beam_width=args.incumbent_beam_width,
+                baseline_beam_width="combined" if baseline == "combined" else baseline_width,
                 **common_search,
             )
             result = incumbent.result
-            common["incumbent_latency_ns"] = incumbent.baseline.total_latency_ns
+            common["baseline_costs_ns"] = incumbent.baseline_costs
+            common["incumbent_latency_ns"] = incumbent.baseline.total_latency_ns if incumbent.baseline else None
             common["incumbent_cache_entries"] = incumbent.cache_entries
         else:
             result = optimize_physical_placements(

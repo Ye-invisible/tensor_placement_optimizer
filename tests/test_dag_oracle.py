@@ -71,6 +71,16 @@ def check(name, costs, cap):
         kernels=[dict(id=y, operation='toy', inputs=list(inputs[y]), outputs=[y]) for y in nodes],
     ))
     toy = Toy(costs, cap)
+    # For this toy model each output equals its requested input placement.
+    # Restrict every producer-consumer edge within a group, including skips.
+    for groups in ((0,)*len(nodes), tuple(i//2 for i in range(len(nodes)))):
+        edges = [(nodes.index(x), i) for i, dep in enumerate(deps)
+                 for x in dep if x != 'X' and groups[nodes.index(x)] == groups[i]]
+        expected = min(sum(cost) for plan, cost in feasible.items()
+                       if all(plan[a] == plan[b] for a,b in edges))
+        result = optimize_physical_placements(problem, toy, toy, kernel_groups=groups,
+                                              transition_preselection=True)
+        assert result.total_latency_ns == expected
     summary = dict(graph=name, cap=cap, costs=costs, feasible=len(feasible), oracle=best)
     for mode, options in [
         ('exact', {}),

@@ -1,0 +1,105 @@
+{"op": "add/map", "mode": "core0", "inputs": {"einsum": "core0", "hidden": "core0"}, "results": [{"ns": 1200, "outputs": {"add": "core0"}, "diagnostics": []}]}
+{"op": "add/map", "mode": "00", "inputs": {"einsum": "00", "hidden": "00"}, "results": [{"ns": 75, "outputs": {"add": "00"}, "diagnostics": []}]}
+{"op": "add/map", "mode": "01", "inputs": {"einsum": "01", "hidden": "01"}, "results": [{"ns": 75, "outputs": {"add": "01"}, "diagnostics": []}]}
+{"op": "add/map", "mode": "11", "inputs": {"einsum": "11", "hidden": "11"}, "results": [{"ns": 75, "outputs": {"add": "11"}, "diagnostics": []}]}
+{"op": "add/map", "mode": "--", "inputs": {"einsum": "--", "hidden": "--"}, "results": [{"ns": 1200, "outputs": {"add": "--"}, "diagnostics": []}]}
+{"op": "add/map", "mode": "0-", "inputs": {"einsum": "0-", "hidden": "0-"}, "results": [{"ns": 300, "outputs": {"add": "0-"}, "diagnostics": []}]}
+{"op": "add/map", "mode": "-1", "inputs": {"einsum": "-1", "hidden": "-1"}, "results": [{"ns": 300, "outputs": {"add": "-1"}, "diagnostics": []}]}
+{"op": "square/map", "mode": "core0", "inputs": {"add": "core0"}, "results": [{"ns": 800, "outputs": {"square": "core0"}, "diagnostics": []}]}
+{"op": "square/map", "mode": "00", "inputs": {"add": "00"}, "results": [{"ns": 50, "outputs": {"square": "00"}, "diagnostics": []}]}
+{"op": "square/map", "mode": "01", "inputs": {"add": "01"}, "results": [{"ns": 50, "outputs": {"square": "01"}, "diagnostics": []}]}
+{"op": "square/map", "mode": "11", "inputs": {"add": "11"}, "results": [{"ns": 50, "outputs": {"square": "11"}, "diagnostics": []}]}
+{"op": "square/map", "mode": "--", "inputs": {"add": "--"}, "results": [{"ns": 800, "outputs": {"square": "--"}, "diagnostics": []}]}
+{"op": "square/map", "mode": "0-", "inputs": {"add": "0-"}, "results": [{"ns": 200, "outputs": {"square": "0-"}, "diagnostics": []}]}
+{"op": "square/map", "mode": "-1", "inputs": {"add": "-1"}, "results": [{"ns": 200, "outputs": {"square": "-1"}, "diagnostics": []}]}
+{"op": "mean/map", "mode": "core0", "inputs": {"square": "core0"}, "results": [{"ns": 402, "outputs": {"mean": "core0"}, "diagnostics": []}]}
+{"op": "mean/map", "mode": "00", "inputs": {"square": "00"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mean/map: placed pointwise requires an ordinary same-shape MAP"]}]}
+{"op": "mean/map", "mode": "01", "inputs": {"square": "01"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mean/map: placed pointwise requires an ordinary same-shape MAP"]}]}
+{"op": "mean/map", "mode": "11", "inputs": {"square": "11"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mean/map: placed pointwise requires an ordinary same-shape MAP"]}]}
+{"op": "mean/map", "mode": "--", "inputs": {"square": "--"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mean/map: placed pointwise requires an ordinary same-shape MAP"]}]}
+{"op": "mean/map", "mode": "0-", "inputs": {"square": "0-"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mean/map: placed pointwise requires an ordinary same-shape MAP"]}]}
+{"op": "mean/map", "mode": "-1", "inputs": {"square": "-1"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mean/map: placed pointwise requires an ordinary same-shape MAP"]}]}
+{"op": "add_1/map", "mode": "core0", "inputs": {"mean": "core0"}, "results": [{"ns": 4, "outputs": {"add_1": "core0"}, "diagnostics": []}]}
+{"op": "add_1/map", "mode": "00", "inputs": {"mean": "00"}, "results": [{"ns": 4, "outputs": {"add_1": "00"}, "diagnostics": []}]}
+{"op": "add_1/map", "mode": "01", "inputs": {"mean": "0-"}, "results": [{"ns": 4, "outputs": {"add_1": "0-"}, "diagnostics": []}]}
+{"op": "add_1/map", "mode": "11", "inputs": {"mean": "--"}, "results": [{"ns": 4, "outputs": {"add_1": "--"}, "diagnostics": []}]}
+{"op": "add_1/map", "mode": "--", "inputs": {"mean": "--"}, "results": [{"ns": 4, "outputs": {"add_1": "--"}, "diagnostics": []}]}
+{"op": "add_1/map", "mode": "0-", "inputs": {"mean": "0-"}, "results": [{"ns": 4, "outputs": {"add_1": "0-"}, "diagnostics": []}]}
+{"op": "add_1/map", "mode": "-1", "inputs": {"mean": "--"}, "results": [{"ns": 4, "outputs": {"add_1": "--"}, "diagnostics": []}]}
+{"op": "rsqrt/map", "mode": "core0", "inputs": {"add_1": "core0"}, "results": [{"ns": 4, "outputs": {"rsqrt": "core0"}, "diagnostics": []}]}
+{"op": "rsqrt/map", "mode": "00", "inputs": {"add_1": "00"}, "results": [{"ns": 4, "outputs": {"rsqrt": "00"}, "diagnostics": []}]}
+{"op": "rsqrt/map", "mode": "01", "inputs": {"add_1": "0-"}, "results": [{"ns": 4, "outputs": {"rsqrt": "0-"}, "diagnostics": []}]}
+{"op": "rsqrt/map", "mode": "11", "inputs": {"add_1": "--"}, "results": [{"ns": 4, "outputs": {"rsqrt": "--"}, "diagnostics": []}]}
+{"op": "rsqrt/map", "mode": "--", "inputs": {"add_1": "--"}, "results": [{"ns": 4, "outputs": {"rsqrt": "--"}, "diagnostics": []}]}
+{"op": "rsqrt/map", "mode": "0-", "inputs": {"add_1": "0-"}, "results": [{"ns": 4, "outputs": {"rsqrt": "0-"}, "diagnostics": []}]}
+{"op": "rsqrt/map", "mode": "-1", "inputs": {"add_1": "--"}, "results": [{"ns": 4, "outputs": {"rsqrt": "--"}, "diagnostics": []}]}
+{"op": "mul/map", "mode": "core0", "inputs": {"add": "core0", "rsqrt": "core0"}, "results": [{"ns": 1200, "outputs": {"mul": "core0"}, "diagnostics": []}]}
+{"op": "mul/map", "mode": "00", "inputs": {"add": "00", "rsqrt": "00"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mul/map: placed pointwise requires complete same-shape row-major operands"]}]}
+{"op": "mul/map", "mode": "01", "inputs": {"add": "01", "rsqrt": "0-"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mul/map: placed pointwise requires complete same-shape row-major operands"]}]}
+{"op": "mul/map", "mode": "11", "inputs": {"add": "11", "rsqrt": "--"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mul/map: placed pointwise requires complete same-shape row-major operands"]}]}
+{"op": "mul/map", "mode": "--", "inputs": {"add": "--", "rsqrt": "--"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mul/map: placed pointwise requires complete same-shape row-major operands"]}]}
+{"op": "mul/map", "mode": "0-", "inputs": {"add": "0-", "rsqrt": "0-"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mul/map: placed pointwise requires complete same-shape row-major operands"]}]}
+{"op": "mul/map", "mode": "-1", "inputs": {"add": "-1", "rsqrt": "--"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mul/map: placed pointwise requires complete same-shape row-major operands"]}]}
+{"op": "mul_1/map", "mode": "core0", "inputs": {"mul": "core0", "b_lifted_tensor_13": "core0"}, "results": [{"ns": 1200, "outputs": {"mul_1": "core0"}, "diagnostics": []}]}
+{"op": "mul_1/map", "mode": "00", "inputs": {"mul": "00", "b_lifted_tensor_13": "--"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mul_1/map: placed pointwise requires complete same-shape row-major operands"]}]}
+{"op": "mul_1/map", "mode": "01", "inputs": {"mul": "01", "b_lifted_tensor_13": "-0"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mul_1/map: placed pointwise requires complete same-shape row-major operands"]}]}
+{"op": "mul_1/map", "mode": "11", "inputs": {"mul": "11", "b_lifted_tensor_13": "00"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mul_1/map: placed pointwise requires complete same-shape row-major operands"]}]}
+{"op": "mul_1/map", "mode": "--", "inputs": {"mul": "--", "b_lifted_tensor_13": "--"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mul_1/map: placed pointwise requires complete same-shape row-major operands"]}]}
+{"op": "mul_1/map", "mode": "0-", "inputs": {"mul": "0-", "b_lifted_tensor_13": "--"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mul_1/map: placed pointwise requires complete same-shape row-major operands"]}]}
+{"op": "mul_1/map", "mode": "-1", "inputs": {"mul": "-1", "b_lifted_tensor_13": "-0"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mul_1/map: placed pointwise requires complete same-shape row-major operands"]}]}
+{"op": "einsum/contract", "mode": "core0", "inputs": {"reshape_4": "core0", "b_lifted_tensor_12": "core0"}, "results": [{"ns": 1182, "outputs": {"einsum": "core0"}, "diagnostics": []}]}
+{"op": "einsum/contract", "mode": "00", "inputs": {"reshape_4": "00", "b_lifted_tensor_12": "--"}, "results": [{"ns": 435, "outputs": {"einsum": "00"}, "diagnostics": []}]}
+{"op": "einsum/contract", "mode": "01", "inputs": {"reshape_4": "0-", "b_lifted_tensor_12": "-0"}, "results": [{"ns": 194, "outputs": {"einsum": "01"}, "diagnostics": []}]}
+{"op": "einsum/contract", "mode": "11", "inputs": {"reshape_4": "--", "b_lifted_tensor_12": "00"}, "results": [{"ns": 232, "outputs": {"einsum": "11"}, "diagnostics": []}]}
+{"op": "einsum/contract", "mode": "--", "inputs": {"reshape_4": "--", "b_lifted_tensor_12": "--"}, "results": [{"ns": 1182, "outputs": {"einsum": "--"}, "diagnostics": []}]}
+{"op": "einsum/contract", "mode": "0-", "inputs": {"reshape_4": "0-", "b_lifted_tensor_12": "--"}, "results": [{"ns": 544, "outputs": {"einsum": "0-"}, "diagnostics": []}]}
+{"op": "einsum/contract", "mode": "-1", "inputs": {"reshape_4": "--", "b_lifted_tensor_12": "-0"}, "results": [{"ns": 382, "outputs": {"einsum": "-1"}, "diagnostics": []}]}
+{"op": "add/map+square/map+mean/map+add_1/map+rsqrt/map+mul/map+mul_1/map", "mode": "core0", "inputs": {"einsum": "core0", "hidden": "core0", "b_lifted_tensor_13": "core0"}, "results": [{"ns": 4808, "outputs": {"add": "core0", "mul_1": "core0"}, "diagnostics": []}]}
+{"op": "add/map+square/map+mean/map+add_1/map+rsqrt/map+mul/map+mul_1/map", "mode": "00", "inputs": {"einsum": "00", "hidden": "00", "b_lifted_tensor_13": "--"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mean/map: placed pointwise requires an ordinary same-shape MAP"]}]}
+{"op": "add/map+square/map+mean/map+add_1/map+rsqrt/map+mul/map+mul_1/map", "mode": "01", "inputs": {"einsum": "01", "hidden": "01", "b_lifted_tensor_13": "-0"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mean/map: placed pointwise requires an ordinary same-shape MAP"]}]}
+{"op": "add/map+square/map+mean/map+add_1/map+rsqrt/map+mul/map+mul_1/map", "mode": "11", "inputs": {"einsum": "11", "hidden": "11", "b_lifted_tensor_13": "00"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mean/map: placed pointwise requires an ordinary same-shape MAP"]}]}
+{"op": "add/map+square/map+mean/map+add_1/map+rsqrt/map+mul/map+mul_1/map", "mode": "--", "inputs": {"einsum": "--", "hidden": "--", "b_lifted_tensor_13": "--"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mean/map: placed pointwise requires an ordinary same-shape MAP"]}]}
+{"op": "add/map+square/map+mean/map+add_1/map+rsqrt/map+mul/map+mul_1/map", "mode": "0-", "inputs": {"einsum": "0-", "hidden": "0-", "b_lifted_tensor_13": "--"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mean/map: placed pointwise requires an ordinary same-shape MAP"]}]}
+{"op": "add/map+square/map+mean/map+add_1/map+rsqrt/map+mul/map+mul_1/map", "mode": "-1", "inputs": {"einsum": "-1", "hidden": "-1", "b_lifted_tensor_13": "-0"}, "results": [{"ns": null, "outputs": {}, "diagnostics": ["mean/map: placed pointwise requires an ordinary same-shape MAP"]}]}
+{"op": "matmul/contract", "mode": "core0", "inputs": {"mul_1": "core0", "b_lifted_tensor_14": "core0"}, "results": [{"ns": 2240, "outputs": {"matmul": "core0"}, "diagnostics": []}]}
+{"op": "matmul/contract", "mode": "00", "inputs": {"mul_1": "00", "b_lifted_tensor_14": "--"}, "results": [{"ns": 744, "outputs": {"matmul": "00"}, "diagnostics": []}]}
+{"op": "matmul/contract", "mode": "01", "inputs": {"mul_1": "0-", "b_lifted_tensor_14": "-0"}, "results": [{"ns": 382, "outputs": {"matmul": "01"}, "diagnostics": []}]}
+{"op": "matmul/contract", "mode": "11", "inputs": {"mul_1": "--", "b_lifted_tensor_14": "00"}, "results": [{"ns": 757, "outputs": {"matmul": "11"}, "diagnostics": []}]}
+{"op": "matmul/contract", "mode": "--", "inputs": {"mul_1": "--", "b_lifted_tensor_14": "--"}, "results": [{"ns": 2332, "outputs": {"matmul": "--"}, "diagnostics": []}]}
+{"op": "matmul/contract", "mode": "0-", "inputs": {"mul_1": "0-", "b_lifted_tensor_14": "--"}, "results": [{"ns": 982, "outputs": {"matmul": "0-"}, "diagnostics": []}]}
+{"op": "matmul/contract", "mode": "-1", "inputs": {"mul_1": "--", "b_lifted_tensor_14": "-0"}, "results": [{"ns": 832, "outputs": {"matmul": "-1"}, "diagnostics": []}]}
+{"op": "sigmoid/map+mul_2/map", "mode": "core0", "inputs": {"matmul": "core0"}, "results": [{"ns": 1000, "outputs": {"mul_2": "core0"}, "diagnostics": []}]}
+{"op": "sigmoid/map+mul_2/map", "mode": "00", "inputs": {"matmul": "00"}, "results": [{"ns": 63, "outputs": {"mul_2": "00"}, "diagnostics": []}]}
+{"op": "sigmoid/map+mul_2/map", "mode": "01", "inputs": {"matmul": "01"}, "results": [{"ns": 63, "outputs": {"mul_2": "01"}, "diagnostics": []}]}
+{"op": "sigmoid/map+mul_2/map", "mode": "11", "inputs": {"matmul": "11"}, "results": [{"ns": 63, "outputs": {"mul_2": "11"}, "diagnostics": []}]}
+{"op": "sigmoid/map+mul_2/map", "mode": "--", "inputs": {"matmul": "--"}, "results": [{"ns": 1000, "outputs": {"mul_2": "--"}, "diagnostics": []}]}
+{"op": "sigmoid/map+mul_2/map", "mode": "0-", "inputs": {"matmul": "0-"}, "results": [{"ns": 250, "outputs": {"mul_2": "0-"}, "diagnostics": []}]}
+{"op": "sigmoid/map+mul_2/map", "mode": "-1", "inputs": {"matmul": "-1"}, "results": [{"ns": 250, "outputs": {"mul_2": "-1"}, "diagnostics": []}]}
+{"op": "matmul_1/contract", "mode": "core0", "inputs": {"mul_1": "core0", "b_lifted_tensor_15": "core0"}, "results": [{"ns": 2332, "outputs": {"matmul_1": "core0"}, "diagnostics": []}]}
+{"op": "matmul_1/contract", "mode": "00", "inputs": {"mul_1": "00", "b_lifted_tensor_15": "--"}, "results": [{"ns": 744, "outputs": {"matmul_1": "00"}, "diagnostics": []}]}
+{"op": "matmul_1/contract", "mode": "01", "inputs": {"mul_1": "0-", "b_lifted_tensor_15": "-0"}, "results": [{"ns": 382, "outputs": {"matmul_1": "01"}, "diagnostics": []}]}
+{"op": "matmul_1/contract", "mode": "11", "inputs": {"mul_1": "--", "b_lifted_tensor_15": "00"}, "results": [{"ns": 757, "outputs": {"matmul_1": "11"}, "diagnostics": []}]}
+{"op": "matmul_1/contract", "mode": "--", "inputs": {"mul_1": "--", "b_lifted_tensor_15": "--"}, "results": [{"ns": 2332, "outputs": {"matmul_1": "--"}, "diagnostics": []}]}
+{"op": "matmul_1/contract", "mode": "0-", "inputs": {"mul_1": "0-", "b_lifted_tensor_15": "--"}, "results": [{"ns": 982, "outputs": {"matmul_1": "0-"}, "diagnostics": []}]}
+{"op": "matmul_1/contract", "mode": "-1", "inputs": {"mul_1": "--", "b_lifted_tensor_15": "-0"}, "results": [{"ns": 832, "outputs": {"matmul_1": "-1"}, "diagnostics": []}]}
+{"op": "mul_3/map", "mode": "core0", "inputs": {"mul_2": "core0", "matmul_1": "core0"}, "results": [{"ns": 600, "outputs": {"mul_3": "core0"}, "diagnostics": []}]}
+{"op": "mul_3/map", "mode": "00", "inputs": {"mul_2": "00", "matmul_1": "00"}, "results": [{"ns": 38, "outputs": {"mul_3": "00"}, "diagnostics": []}]}
+{"op": "mul_3/map", "mode": "01", "inputs": {"mul_2": "01", "matmul_1": "01"}, "results": [{"ns": 38, "outputs": {"mul_3": "01"}, "diagnostics": []}]}
+{"op": "mul_3/map", "mode": "11", "inputs": {"mul_2": "11", "matmul_1": "11"}, "results": [{"ns": 38, "outputs": {"mul_3": "11"}, "diagnostics": []}]}
+{"op": "mul_3/map", "mode": "--", "inputs": {"mul_2": "--", "matmul_1": "--"}, "results": [{"ns": 600, "outputs": {"mul_3": "--"}, "diagnostics": []}]}
+{"op": "mul_3/map", "mode": "0-", "inputs": {"mul_2": "0-", "matmul_1": "0-"}, "results": [{"ns": 150, "outputs": {"mul_3": "0-"}, "diagnostics": []}]}
+{"op": "mul_3/map", "mode": "-1", "inputs": {"mul_2": "-1", "matmul_1": "-1"}, "results": [{"ns": 150, "outputs": {"mul_3": "-1"}, "diagnostics": []}]}
+{"op": "matmul_2/contract", "mode": "core0", "inputs": {"mul_3": "core0", "b_lifted_tensor_16": "core0"}, "results": [{"ns": 2140, "outputs": {"matmul_2": "core0"}, "diagnostics": []}]}
+{"op": "matmul_2/contract", "mode": "00", "inputs": {"mul_3": "00", "b_lifted_tensor_16": "--"}, "results": [{"ns": 738, "outputs": {"matmul_2": "00"}, "diagnostics": []}]}
+{"op": "matmul_2/contract", "mode": "01", "inputs": {"mul_3": "0-", "b_lifted_tensor_16": "-0"}, "results": [{"ns": 357, "outputs": {"matmul_2": "01"}, "diagnostics": []}]}
+{"op": "matmul_2/contract", "mode": "11", "inputs": {"mul_3": "--", "b_lifted_tensor_16": "00"}, "results": [{"ns": 332, "outputs": {"matmul_2": "11"}, "diagnostics": []}]}
+{"op": "matmul_2/contract", "mode": "--", "inputs": {"mul_3": "--", "b_lifted_tensor_16": "--"}, "results": [{"ns": 2232, "outputs": {"matmul_2": "--"}, "diagnostics": []}]}
+{"op": "matmul_2/contract", "mode": "0-", "inputs": {"mul_3": "0-", "b_lifted_tensor_16": "--"}, "results": [{"ns": 957, "outputs": {"matmul_2": "0-"}, "diagnostics": []}]}
+{"op": "matmul_2/contract", "mode": "-1", "inputs": {"mul_3": "--", "b_lifted_tensor_16": "-0"}, "results": [{"ns": 732, "outputs": {"matmul_2": "-1"}, "diagnostics": []}]}
+{"op": "add_2/map", "mode": "core0", "inputs": {"add": "core0", "matmul_2": "core0"}, "results": [{"ns": 1200, "outputs": {"add_2": "core0"}, "diagnostics": []}]}
+{"op": "add_2/map", "mode": "00", "inputs": {"add": "00", "matmul_2": "00"}, "results": [{"ns": 75, "outputs": {"add_2": "00"}, "diagnostics": []}]}
+{"op": "add_2/map", "mode": "01", "inputs": {"add": "01", "matmul_2": "01"}, "results": [{"ns": 75, "outputs": {"add_2": "01"}, "diagnostics": []}]}
+{"op": "add_2/map", "mode": "11", "inputs": {"add": "11", "matmul_2": "11"}, "results": [{"ns": 75, "outputs": {"add_2": "11"}, "diagnostics": []}]}
+{"op": "add_2/map", "mode": "--", "inputs": {"add": "--", "matmul_2": "--"}, "results": [{"ns": 1200, "outputs": {"add_2": "--"}, "diagnostics": []}]}
+{"op": "add_2/map", "mode": "0-", "inputs": {"add": "0-", "matmul_2": "0-"}, "results": [{"ns": 300, "outputs": {"add_2": "0-"}, "diagnostics": []}]}
+{"op": "add_2/map", "mode": "-1", "inputs": {"add": "-1", "matmul_2": "-1"}, "results": [{"ns": 300, "outputs": {"add_2": "-1"}, "diagnostics": []}]}

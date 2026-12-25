@@ -47,6 +47,19 @@ class ArchlabPlacedBlockProvider(__import__(
 ).XpuPlacedBlockProvider):
     """Reuse the backend-neutral adapter logic with the ArchLab module root."""
 
+    @staticmethod
+    def reusable_input_rejection(results):
+        # ArchLab placed_block_localization checks these predicates using
+        # only the operation geometry and the two requested matrix layouts.
+        # Never carry next_inventory, capacity failures or transport errors
+        # between different live states.
+        return (isinstance(results, tuple) and len(results) == 1
+                and not results[0].feasible and results[0].diagnostics in (
+                    ("matrix inputs require the same declared member mesh",),
+                    ("K-sharded placement requires compatible M/K and K/N member regions",),
+                    ("one mesh dimension cannot shard both matrix output axes",),
+                ))
+
     def _install_xpu_source(self):
         _install_archlab_aliases(self.config.source_root.resolve())
         # The adapter's imports are intentionally all public placed-block
@@ -70,6 +83,17 @@ class ArchlabPlacedBlockProvider(__import__(
             )
             self._sessions[segment_index] = session
         return session
+
+    def inheritance_kinds(self, kernels):
+        """ArchLab encodes some reductions and materializations as MAP."""
+        def classify(op):
+            if op.kind.value == 'map' and (op.reduction_axes or op.reduction_operation):
+                return "reduction"
+            if op.id.endswith("/materialize") or op.index_select or op.topk_select:
+                return "layout_change"
+            return op.kind.value
+        return {k.id: tuple(classify(op) for op in segment.operations)
+                for k, segment in zip(kernels, self._segments, strict=True)}
 
     def _has_matrix(self, segment_index):
         from archlab.ir.semantic import SemanticKind
@@ -118,6 +142,17 @@ class ArchlabOptimizationSession(XpuOptimizationSession):
         groups = (operation_groups_at_values(program, tuple((value,) for value in selected))
                   if selected else (tuple(operation.id for operation in program.operations),))
         return partition_imported_card_stage(source, handoff_memory="dram", operation_groups=groups)
+
+    def build_group_problem(self, groups):
+        from archlab.application.card_stage_chain import ImportedCardStage
+        from archlab.application.card_stage_partition import partition_imported_card_stage
+
+        program = self.source.program
+        partition = partition_imported_card_stage(
+            ImportedCardStage(program, program.external_tensor_ids),
+            handoff_memory="dram", operation_groups=groups,
+        )
+        return self._build_physical_partition(partition, "kernel")
 
     def kernel_partition(self, *, isolated_operations: frozenset[str] | None = None):
         from archlab.application.card_stage_partition import partition_torch_operation_stages
